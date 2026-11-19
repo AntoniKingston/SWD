@@ -1,6 +1,5 @@
 \documentclass[11pt,a4paper]{article}
 
-% Pakiety podstawowe
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[polish]{babel}
@@ -10,340 +9,110 @@
 \usepackage{tabularx}
 \usepackage{booktabs}
 \usepackage{array}
-\usepackage[table]{xcolor}
+\usepackage{xcolor}
 \usepackage{tikz}
-\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+\usetikzlibrary{positioning,arrows.meta}
 \usepackage[expansion=false]{microtype}
 \usepackage{hyperref}
 \setlength{\emergencystretch}{2em}
 
-\geometry{a4paper, left=22mm, right=22mm, top=22mm, bottom=22mm}
+\geometry{a4paper, left=22mm, right=22mm, top=20mm, bottom=20mm}
+\hypersetup{colorlinks=true, linkcolor=blue, pdftitle={Zadanie 1 - Karta problemu decyzyjnego}}
 
-\hypersetup{
-    colorlinks=true,
-    linkcolor=blue,
-    urlcolor=cyan,
-    pdftitle={Zadanie 1 - Karta problemu decyzyjnego},
-}
-
-\setlist{itemsep=2pt, topsep=4pt}
+\setlist{itemsep=1pt, topsep=3pt}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
-\renewcommand{\arraystretch}{1.25}
-
+\renewcommand{\arraystretch}{1.2}
 \definecolor{boxbg}{RGB}{235,242,250}
 \definecolor{boxframe}{RGB}{40,90,150}
 
-% Wyróżniona ramka
-\newcommand{\ramka}[1]{%
-  \par\noindent\fcolorbox{boxframe}{boxbg}{%
-    \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\vspace{3pt}#1\vspace{3pt}}}\par}
-
+\setlength{\droptitle}{-1.5cm}
 \title{\textbf{Zadanie 1: Karta problemu decyzyjnego}\\
-\large Przedmiot: Systemy Wspomagania Decyzji (SWD)\\[0.4cm]
-\Large Temat: Optymalizacja lokalizacji, rozmiaru i typu schronów oraz miejsc bezpiecznych dla aglomeracji miejskiej (1-2 mln mieszkańców)}
-
-\author{
-    1. [Filip Filipkowski, 327344] \\
-    2. [Antoni Kingston, 327284] \\
-    3. [Hubert Sobociński, 327315]
-}
+\large Systemy Wspomagania Decyzji (SWD)\\[0.3cm]
+\normalsize Temat: Optymalizacja lokalizacji, rozmiaru i typu schronów oraz miejsc bezpiecznych dla aglomeracji miejskiej (1-2 mln mieszkańców)}
+\author{Filip Filipkowski (327344), Antoni Kingston (327284), Hubert Sobociński (327315)}
 \date{}
 
 \begin{document}
-
 \maketitle
 
-% =====================================================================
 \section{Decyzja i decydent}
-
-\subsection{Role}
-W problemie należy odróżnić podmiot, który \emph{formalnie} zatwierdza decyzję, od podmiotu, który ją \emph{faktycznie} przygotowuje i wybiera wariant, a także od interesariuszy, którzy na decyzję wpływają lub ponoszą jej skutki.
-
-\begin{center}
-\small
-\begin{tabularx}{\linewidth}{L{2.9cm} L{4.3cm} Y}
-\toprule
-\textbf{Rola} & \textbf{Podmiot} & \textbf{Wpływ na decyzję} \\
-\midrule
-Decydent formalny & Prezydent Miasta (oraz Rada Miasta uchwalająca budżet) & Zatwierdza program inwestycyjny i jego finansowanie; ponosi odpowiedzialność polityczną. \\
-\rowcolor{boxbg}
-Decydent faktyczny (użytkownik SWD) & Wydział Zarządzania Kryzysowego i Bezpieczeństwa UM -- Zespół ds. Planowania Przestrzennego i Infrastruktury Krytycznej & Przygotowuje warianty, ustala wagi kryteriów, rekomenduje konkretną konfigurację sieci schronów. To on \textbf{faktycznie podejmuje decyzję} merytoryczną. \\
-Interesariusz & Mieszkańcy & Główni beneficjenci; oczekują krótkiego czasu dojścia i braku uciążliwości budowy. \\
-Interesariusz & Państwowa Straż Pożarna i Obrona Cywilna & Prowadzą ewidencję budowli ochronnych, wydają wytyczne techniczne, opiniują obiekty. \\
-Interesariusz & Wojewoda i MSWiA & Nadzorują program ochrony ludności, współfinansują inwestycje. \\
-Interesariusz & Zarządcy obiektów (metro, parkingi podziemne, garaże) & Muszą wyrazić zgodę na adaptację obiektu podwójnego przeznaczenia. \\
-Interesariusz & Rady dzielnic & Reprezentują lokalne społeczności; mogą wspierać lub blokować lokalizacje (NIMBY). \\
-\bottomrule
-\end{tabularx}
-\end{center}
-
-\subsection{Kluczowe pytanie decyzyjne}
-\ramka{\textbf{Gdzie, jakiego typu (adaptacja / nowa budowa) i jakiej pojemności schrony oraz miejsca bezpieczne należy zrealizować w mieście w horyzoncie planowania (np. 5 lat), aby przy zadanym budżecie zmaksymalizować odsetek mieszkańców mających miejsce w obiekcie ochronnym osiągalnym pieszo w czasie do 15 minut -- zarówno w scenariuszu dziennym, jak i nocnym?}}
-
-\subsection{Zakres i ograniczenia}
-\textbf{Zakres:}
 \begin{itemize}
-    \item jedno miasto (aglomeracja 1--2 mln mieszkańców) podzielone na sektory (siatka 1 km lub rejony statystyczne);
-    \item decyzja strategiczna, planistyczna -- wybór lokalizacji, typu i pojemności obiektów w wieloletnim programie inwestycyjnym;
-    \item poza zakresem: zarządzanie ewakuacją w czasie rzeczywistym, ewakuacja transportem zbiorowym poza miasto, projekt techniczny pojedynczych obiektów.
-\end{itemize}
-\textbf{Ograniczenia:}
-\begin{itemize}
-    \item \textbf{Finansowe:} roczny i całkowity limit budżetu (środki własne miasta, dotacje z budżetu państwa).
-    \item \textbf{Przestrzenne i geologiczne:} zwarta zabudowa centrum uniemożliwia budowę od zera; wysoki poziom wód gruntowych wyklucza część terenów.
-    \item \textbf{Prawne:} prawo budowlane, ustawa o ochronie ludności i obronie cywilnej oraz wytyczne techniczne (wentylacja, wyjścia ewakuacyjne, dostępność dla osób z niepełnosprawnościami).
-    \item \textbf{Organizacyjne:} konieczność uzyskania zgody właścicieli obiektów i akceptacji społecznej.
+    \item \textbf{Decydent:} Wydział Zarządzania Kryzysowego Urzędu Miasta -- faktycznie wybiera wariant; formalnie zatwierdza Prezydent Miasta.
+    \item \textbf{Interesariusze:} mieszkańcy, PSP i Obrona Cywilna, Wojewoda/MSWiA (współfinansowanie), zarządcy metra i parkingów, rady dzielnic.
+    \item \textbf{Kluczowe pytanie:} \emph{Gdzie i jakie schrony (adaptacja czy nowa budowa, jaka pojemność) zrealizować, aby w ramach budżetu jak najwięcej mieszkańców miało schron w zasięgu 15 minut pieszo?}
+    \item \textbf{Zakres:} jedno miasto, plan inwestycyjny na kilka lat. \textbf{Ograniczenia:} budżet, warunki gruntowe (wody gruntowe), zabudowa centrum, przepisy budowlane i wytyczne OC.
 \end{itemize}
 
-% =====================================================================
 \section{Uzasadnienie}
-
-\subsection{Wartość dla użytkownika}
 \begin{itemize}
-    \item Szybkie porównanie wielu konfiguracji sieci schronów na wspólnej mapie zamiast ręcznych analiz w arkuszach.
-    \item Mapa \emph{luk w pokryciu} -- wskazanie sektorów, w których mieszkańcy nie mają schronu w zasięgu 15 minut.
-    \item Analiza \emph{what-if}: zmiana budżetu, wyłączenie mostu, przełączenie scenariusza dzień/noc -- z natychmiastowym wpływem na wskaźniki.
-    \item Przejrzyste, liczbowe uzasadnienie rekomendacji przed Prezydentem, Radą Miasta i wojewodą.
+    \item \textbf{Wartość dla użytkownika:} szybkie porównanie wariantów na mapie, wskazanie dzielnic bez dostępu do schronu.
+    \item \textbf{Biznesowe:} lepsze wykorzystanie ograniczonych środków publicznych -- tam, gdzie to możliwe, tańsza adaptacja zamiast budowy.
+    \item \textbf{Inne:} bezpieczeństwo mieszkańców, obowiązki wynikające z przepisów o ochronie ludności.
 \end{itemize}
 
-\subsection{Uzasadnienie biznesowe}
-\begin{itemize}
-    \item Racjonalne wydatkowanie dużych środków publicznych: każda złotówka powinna dawać jak największy przyrost liczby chronionych osób.
-    \item Wykorzystanie tańszej adaptacji istniejącej infrastruktury (metro, parkingi) tam, gdzie to możliwe -- koszt miejsca w adaptowanym obiekcie jest wielokrotnie niższy niż w nowo budowanym schronie.
-    \item Lepsze przygotowanie wniosków o współfinansowanie z programów rządowych dzięki rzetelnej analizie potrzeb.
-\end{itemize}
-
-\subsection{Inne uzasadnienie}
-\begin{itemize}
-    \item \textbf{Społeczne:} bezpieczeństwo mieszkańców w obliczu realnych zagrożeń (konflikt zbrojny, awarie przemysłowe); równy dostęp do ochrony w różnych dzielnicach.
-    \item \textbf{Prawne:} realizacja obowiązków samorządu wynikających z przepisów o ochronie ludności i obronie cywilnej.
-    \item \textbf{Komunikacyjne:} transparentne kryteria wyboru lokalizacji ograniczają konflikty typu NIMBY.
-\end{itemize}
-
-% =====================================================================
 \section{Warianty decyzji}
-Wariant decyzyjny to kompletna konfiguracja sieci obiektów ochronnych (lokalizacje + typ + pojemność). Do analizy przyjęto następujące warianty bazowe (system pozwala generować również warianty pośrednie):
+\begin{enumerate}
+    \item \textbf{Adaptacja} -- metro, parkingi podziemne, piwnice budynków publicznych. Tanio i szybko, ale głównie w centrum.
+    \item \textbf{Budowa dedykowana} -- nowe duże schrony ($>$1000 osób). Najlepsza ochrona, ale drogo i długo.
+    \item \textbf{Sieć rozproszona} -- wiele małych ukryć (do 50 osób). Krótkie dojście, słabsza ochrona.
+    \item \textbf{Hybryda} -- adaptacja w centrum + nowe schrony na osiedlach.
+\end{enumerate}
 
-\begin{center}
-\small
-\begin{tabularx}{\linewidth}{L{2.6cm} Y Y Y}
-\toprule
-\textbf{Wariant} & \textbf{Opis} & \textbf{Zalety} & \textbf{Wady} \\
-\midrule
-W0 -- Status quo & Tylko istniejące, zewidencjonowane budowle ochronne. & Brak kosztów. & Niskie pokrycie, zły stan techniczny części obiektów. \\
-W1 -- Adaptacja & Adaptacja stacji metra, parkingów podziemnych i piwnic budynków publicznych na obiekty podwójnego przeznaczenia. & Niski koszt jednostkowy, szybka realizacja, lokalizacje w centrum. & Pokrycie skupione w centrum; słaba dostępność na osiedlach peryferyjnych; zależność od zgody zarządców. \\
-W2 -- Budowa dedykowana & Nowe schrony masowe ($>$1000 osób) w dzielnicach o największym deficycie miejsc. & Najwyższa kategoria ochrony, pełna kontrola nad lokalizacją. & Bardzo wysoki koszt i długi czas budowy; ograniczenia gruntowe; dłuższe dojście. \\
-W3 -- Sieć rozproszona & Wiele małych ukryć (do 50 osób) przy szkołach, przychodniach, budynkach wielorodzinnych. & Bardzo krótki czas dojścia, mały opór społeczny. & Niższa kategoria ochrony, trudniejsze utrzymanie wielu obiektów. \\
-\rowcolor{boxbg}
-W4 -- Hybryda & Adaptacja infrastruktury w centrum + nowe obiekty średniej i dużej pojemności na osiedlach sypialnianych. & Dobre pokrycie w dzień i w nocy przy umiarkowanym koszcie. & Większa złożoność realizacji i koordynacji wielu podmiotów. \\
-\bottomrule
-\end{tabularx}
-\end{center}
-
-% =====================================================================
 \section{Kryteria i preferencje}
-
-\subsection{Kryteria, kierunek optymalizacji i wskaźniki}
 \begin{center}
 \small
-\begin{tabularx}{\linewidth}{L{2.8cm} c Y L{1.6cm}}
+\begin{tabularx}{\linewidth}{L{4.2cm} c Y}
 \toprule
-\textbf{Kryterium} & \textbf{Kierunek} & \textbf{Wskaźnik i sposób pomiaru} & \textbf{Jedn.} \\
+\textbf{Kryterium} & \textbf{Kierunek} & \textbf{Wskaźnik} \\
 \midrule
-K1 Pokrycie populacji & max & Odsetek mieszkańców sektora, którzy mają przydzielone miejsce w obiekcie w izochronie 15 min (analiza sieciowa na grafie ulic OSM, prędkość 4,5 km/h). & \% \\
-K2 Czas dojścia & min & Średni ważony liczbą ludności czas dojścia do najbliższego wolnego obiektu. & min \\
-K3 Nakłady inwestycyjne & min & Suma kosztów projektu i budowy/adaptacji (CAPEX). & mln zł \\
-K4 Koszty utrzymania & min & Roczny koszt utrzymania gotowości obiektów (OPEX). & mln zł/\allowbreak rok \\
-K5 Pojemność względna & max & Liczba miejsc / liczba osób przebywających w sektorze (dzień i noc). & -- \\
-K6 Kategoria ochrony & max & Średnia ważona miejscami kategoria ochrony obiektów (skala porządkowa 1--4: ukrycie, schron lekki, schron, schron o wysokiej odporności). & pkt \\
-K7 Akceptacja społeczna & max & Ocena ryzyka sprzeciwu lokalnego (konsultacje, opinie rad dzielnic). & 1--5 \\
+Pokrycie populacji & max & \% mieszkańców z miejscem w schronie w zasięgu 15 min pieszo \\
+Czas dojścia & min & średni czas dojścia do schronu [min] \\
+Koszt budowy i utrzymania & min & mln zł \\
+Pojemność & max & liczba miejsc / liczba osób w sektorze \\
+Kategoria ochrony & max & skala 1--4 (od ukrycia do schronu odpornego) \\
 \bottomrule
 \end{tabularx}
 \end{center}
-Wagi kryteriów zostaną wyznaczone metodą AHP na podstawie porównań parami dokonanych przez decydenta (z kontrolą współczynnika spójności $CR < 0{,}1$).
+Preferencje: najważniejsze jest pokrycie, potem koszt; budżet jest ograniczeniem twardym. Wagi kryteriów wyznaczy decydent metodą AHP.
 
-\subsection{Preferencje decydenta}
+\section{Dane i niepewność}
 \begin{itemize}
-    \item Dostępność (K1, K2) ma priorytet nad kosztami -- celem nadrzędnym jest ochrona ludzi.
-    \item Budżet jest \textbf{ograniczeniem twardym} (wariant przekraczający limit jest niedopuszczalny), a koszt w ramach limitu -- kryterium do minimalizacji.
-    \item Przy zbliżonym pokryciu preferowana jest adaptacja istniejących obiektów (szybsza i tańsza) nad nową budowę.
-    \item Wymagane jest akceptowalne pokrycie w \emph{obu} scenariuszach (dzień i noc) -- preferowany wariant odporny, a nie najlepszy tylko w jednym scenariuszu.
+    \item \textbf{Źródła:} GUS (ludność w siatce 1 km), OpenStreetMap/BDOT10k (sieć ulic), rejestr schronów PSP, MPZP (dostępne działki), mapy PIG-PIB (wody gruntowe), dane operatorów komórkowych (ludność w dzień).
+    \item \textbf{Niepewność:} pora zdarzenia (dzień/noc -- ludzie są w innych miejscach), zmiany demograficzne, zniszczone drogi i mosty, rzeczywiste koszty.
+    \item \textbf{Przykład:} adaptacja parkingów w centrum daje dobre pokrycie w dzień, ale w nocy mieszkańcy osiedli nadal nie mają schronu w zasięgu 15 min -- dlatego warianty oceniamy w obu scenariuszach.
 \end{itemize}
 
-% =====================================================================
-\section{Dane i niepewność}
-
-\subsection{Źródła danych}
-\begin{center}
-\small
-\begin{tabularx}{\linewidth}{L{4.6cm} Y}
-\toprule
-\textbf{Źródło} & \textbf{Zawartość / zastosowanie} \\
-\midrule
-GUS (NSP 2021) & Liczba ludności w siatce 1 km i rejonach statystycznych (scenariusz nocny). \\
-BDOT10k, OpenStreetMap & Sieć ulic i ciągów pieszych, budynki, bariery (rzeki, tory) -- graf do izochron. \\
-MPZP, Studium & Przeznaczenie terenów, dostępne działki pod nową budowę. \\
-Mapy hydrogeologiczne PIG-PIB & Poziom wód gruntowych -- wykluczenie terenów. \\
-Operatorzy komórkowi, transport publiczny & Rozkład populacji w ciągu doby (scenariusz dzienny). \\
-Rejestr budowli ochronnych PSP & Istniejące schrony i ukrycia, ich pojemność i stan techniczny. \\
-Cenniki, dane z przetargów & Jednostkowe koszty budowy i adaptacji. \\
-\bottomrule
-\end{tabularx}
-\end{center}
-
-\subsection{Niepewność}
-\begin{center}
-\small
-\begin{tabularx}{\linewidth}{Y Y}
-\toprule
-\textbf{Źródło niepewności} & \textbf{Sposób uwzględnienia w SWD} \\
-\midrule
-Pora wystąpienia zdarzenia (gdzie przebywa ludność) & Osobne scenariusze dzień/noc; ocena wariantu w najgorszym scenariuszu (max-min) lub średnia ważona prawdopodobieństwem. \\
-Zmiany demograficzne w horyzoncie inwestycji & Scenariusze prognozy ludności dzielnic; analiza wrażliwości pokrycia. \\
-Uszkodzenie szlaków komunikacyjnych (mosty, tunele) & Analiza what-if -- usunięcie krawędzi grafu i ponowne wyliczenie izochron. \\
-Rzeczywiste koszty i dostępność obiektów & Przedziały kosztów (wariant pesymistyczny/optymistyczny), status zgody zarządcy. \\
-Subiektywność wag kryteriów & Analiza wrażliwości rankingu na zmianę wag AHP. \\
-\bottomrule
-\end{tabularx}
-\end{center}
-
-\subsection{Przykład}
-Rozważmy uproszczony przykład jednej dzielnicy, w której nocą przebywa ok. 120 tys. osób, a w dzień ok. 60 tys. (część mieszkańców dojeżdża do pracy w centrum). Przyjęto orientacyjne koszty: adaptacja ok. 1,5 tys. zł za miejsce, nowa budowa ok. 6 tys. zł za miejsce; limit budżetu dla dzielnicy: 130 mln zł. \emph{Dane mają charakter wyłącznie ilustracyjny.}
-
-\begin{center}
-\small
-\begin{tabular}{l r r r r l}
-\toprule
-\textbf{Wariant} & \textbf{Miejsca} & \textbf{Koszt} & \textbf{Pokr.\ noc} & \textbf{Pokr.\ dzień} & \textbf{Ocena} \\
- & & [mln zł] & & & \\
-\midrule
-W0 -- Status quo & 8 000 & 0 & 7\% & 10\% & niewystarczający \\
-W1 -- Adaptacja & 30 000 & 45 & 18\% & 45\% & tani, słaby w nocy \\
-W2 -- Budowa & 24 000 & 144 & 20\% & 15\% & \textbf{przekracza budżet} \\
-\rowcolor{boxbg}
-W4 -- Hybryda & 36 000 & 126 & 27\% & 50\% & najlepszy kompromis \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-Pokrycie jest mniejsze niż stosunek \emph{miejsca / ludność}, ponieważ część obiektów nie leży w izochronie 15 min od części mieszkańców. Przykład pokazuje, że wariant W1 wygląda bardzo dobrze w scenariuszu dziennym, ale w nocy (ludność na osiedlach) jego pokrycie spada -- dlatego SWD ocenia warianty w obu scenariuszach. Wariant W2 zostaje odrzucony przez ograniczenie budżetowe, a W4 osiąga najwyższe pokrycie w najgorszym scenariuszu (27\%) przy koszcie mieszczącym się w limicie. W pełnym systemie warianty nie są zadawane ręcznie, lecz generowane przez model optymalizacyjny dla całego miasta.
-
-% =====================================================================
 \section{Szkic rozwiązania}
-
-\subsection{Szkic architektury i procesu decyzyjnego}
-
 \begin{center}
 \begin{tikzpicture}[
-    font=\small,
-    node distance=7mm and 8mm,
-    blk/.style={draw=boxframe, fill=boxbg, rounded corners=2pt, align=center, minimum height=11mm, text width=33mm, thick},
-    src/.style={draw=gray!70, fill=gray!10, rounded corners=2pt, align=center, text width=33mm, minimum height=9mm},
-    dec/.style={draw=orange!70!black, fill=orange!12, rounded corners=2pt, align=center, text width=33mm, minimum height=11mm, thick},
-    arr/.style={-{Stealth[length=2.5mm]}, thick, boxframe},
-    fb/.style={-{Stealth[length=2.5mm]}, thick, dashed, orange!70!black},
+    font=\small, node distance=6mm,
+    blk/.style={draw=boxframe, fill=boxbg, rounded corners=2pt, align=center, text width=27mm, minimum height=13mm, thick},
+    arr/.style={-{Stealth[length=2.2mm]}, thick, boxframe},
 ]
-% Kolumna 1: źródła
-\node[src] (s1) {GUS, dane komórkowe\\(ludność dzień/noc)};
-\node[src, below=of s1] (s2) {OSM, BDOT10k\\(sieć pieszych)};
-\node[src, below=of s2] (s3) {MPZP, PIG-PIB,\\rejestr PSP, koszty};
-
-% Kolumna 2: podsystem danych
-\node[blk, right=12mm of s2, text width=34mm, minimum height=30mm] (db)
-    {\textbf{Podsystem danych}\\[2pt] baza GIS (PostGIS):\\ sektory ludności,\\ graf ulic,\\ lokalizacje kandydackie,\\ ograniczenia};
-
-% Kolumna 3: modele
-\node[blk, right=12mm of db, yshift=14mm] (m1) {\textbf{Izochrony}\\ 15 min (graf ulic)};
-\node[blk, below=of m1] (m2) {\textbf{Optymalizacja}\\ MCLP / p-median\\ z limitem budżetu};
-\node[blk, below=of m2] (m3) {\textbf{AHP}\\ wagi kryteriów,\\ ranking wariantów};
-
-\begin{scope}[on background layer]
-\node[draw=boxframe, dashed, fit=(m1)(m2)(m3), inner sep=3mm, label={[font=\small\bfseries, text=boxframe]above:Podsystem modeli}] (mod) {};
-\end{scope}
-
-% Interfejs i decydent
-\node[blk, below=16mm of m3, text width=40mm] (ui) {\textbf{Interfejs użytkownika}\\ mapa wariantów,\\ porównanie dzień/noc,\\ analiza what-if};
-\node[dec, left=14mm of ui, text width=36mm] (dm) {\textbf{Decydent}\\ (Wydział Zarządzania\\ Kryzysowego)};
-\node[dec, below=10mm of dm, text width=36mm] (out) {\textbf{Rekomendacja}\\ program inwestycyjny\\ $\rightarrow$ Prezydent / Rada};
-
-% Strzałki
-\draw[arr] (s1.east) -- ([yshift=6mm]db.west);
-\draw[arr] (s2.east) -- (db.west);
-\draw[arr] (s3.east) -- ([yshift=-6mm]db.west);
-\draw[arr] (db.east) -- (mod.west);
-\draw[arr] (m1) -- (m2);
-\draw[arr] (m2) -- (m3);
-\draw[arr] (mod.south) -- (ui.north);
-\draw[arr] (ui.west) -- (dm.east);
-\draw[arr] (dm.south) -- (out.north);
-\draw[fb] (dm.north) |- node[pos=0.25, left, align=right, font=\footnotesize, text=orange!70!black] {korekta wag,\\ budżetu,\\ scenariusza} (m3.west);
+\node[blk] (d) {\textbf{Dane}\\ GUS, OSM, PSP};
+\node[blk, right=of d] (m) {\textbf{Modele}\\ izochrony,\\ optymalizacja, AHP};
+\node[blk, right=of m] (u) {\textbf{Interfejs}\\ mapa, dzień/noc, what-if};
+\node[blk, right=of u, fill=orange!12, draw=orange!70!black] (k) {\textbf{Decydent}\\ wybór wariantu};
+\draw[arr] (d) -- (m);
+\draw[arr] (m) -- (u);
+\draw[arr] (u) -- (k);
+\draw[arr, dashed, orange!70!black] (k.south) -- ++(0,-6mm) -| node[pos=0.25, below, font=\footnotesize] {zmiana budżetu, wag lub scenariusza} (m.south);
 \end{tikzpicture}
 \end{center}
 
-\subsection{Przebieg procesu decyzyjnego}
-\begin{enumerate}
-    \item \textbf{Rozpoznanie:} integracja danych w bazie GIS, wyznaczenie izochron dla istniejących obiektów i mapy luk w pokryciu (dzień/noc).
-    \item \textbf{Projektowanie:} wyznaczenie lokalizacji kandydackich (obiekty do adaptacji, dostępne działki po odfiltrowaniu ograniczeń), wygenerowanie wariantów przez model pokrycia z limitem budżetu (MCLP -- \emph{Maximal Covering Location Problem}) i przypisanie ludności do obiektów z uwzględnieniem pojemności.
-    \item \textbf{Wybór:} ocena wariantów według kryteriów K1--K7 z wagami AHP, analiza wrażliwości i what-if, wybór rekomendacji przez decydenta.
-    \item \textbf{Iteracja:} decydent może zmienić wagi, budżet lub scenariusz i ponownie uruchomić obliczenia (pętla zwrotna na schemacie).
-\end{enumerate}
-
-% =====================================================================
-\section{Założenia przygotowania prototypu}
-
-\subsection{Element działający w trybie demonstracyjnym}
-Prototyp obejmie ograniczony obszar (jedna lub kilka dzielnic wybranego dużego miasta, np. Warszawy) i zademonstruje pełną pętlę decyzyjną:
+\section{Założenia prototypu}
 \begin{itemize}
-    \item wczytanie siatki ludności GUS 1 km i grafu pieszego z OpenStreetMap;
-    \item wyznaczenie izochron 15 min dla obiektów istniejących i kandydackich;
-    \item rozwiązanie modelu MCLP z ograniczeniem budżetu i pojemności (solver MILP);
-    \item wyznaczenie wag kryteriów metodą AHP na podstawie macierzy porównań wprowadzonej przez użytkownika;
-    \item mapa wyników z przełącznikiem scenariusza dzień/noc, suwakiem budżetu oraz możliwością wyłączenia mostu (what-if).
+    \item \textbf{Tryb demo:} jedna dzielnica przykładowego miasta -- mapa z izochronami 15 min, wybór lokalizacji schronów przy zadanym budżecie, przełącznik dzień/noc.
+    \item \textbf{Technologie:} Python (OSMnx, GeoPandas, PuLP), Streamlit.
+    \item \textbf{Organizacja pracy:} F.~Filipkowski -- dane i izochrony; A.~Kingston -- model optymalizacji i AHP; H.~Sobociński -- interfejs i dokumentacja. Wspólne repozytorium Git.
 \end{itemize}
-\noindent\textbf{Uproszczenia:} rozkład ludności w dzień oraz jednostkowe koszty będą danymi syntetycznymi lub szacunkowymi; lokalizacje kandydackie zostaną wybrane półautomatycznie (parkingi i stacje metra z OSM, wolne działki -- uproszczone).
 
-\noindent\textbf{Proponowane technologie:} Python (OSMnx, NetworkX, GeoPandas, PuLP), interfejs Streamlit + Folium, repozytorium Git.
-
-\subsection{Organizacja pracy}
-\begin{center}
-\small
-\begin{tabularx}{\linewidth}{L{3.6cm} Y}
-\toprule
-\textbf{Osoba} & \textbf{Zakres odpowiedzialności} \\
-\midrule
-Filip Filipkowski & Podsystem danych: pozyskanie i przetworzenie danych GUS/OSM, graf pieszy, izochrony. \\
-Antoni Kingston & Podsystem modeli: model MCLP, przypisanie ludności, implementacja AHP i analizy wrażliwości. \\
-Hubert Sobociński & Interfejs użytkownika (mapa, what-if), integracja modułów, dokumentacja. \\
-Cały zespół & Analiza problemu, dobór kryteriów i wag, testy, przygotowanie prezentacji. \\
-\bottomrule
-\end{tabularx}
-\end{center}
-
-Praca etapami: (1) karta problemu i dane, (2) izochrony i mapa luk, (3) model optymalizacyjny i AHP, (4) interfejs i scenariusze what-if, (5) testy i prezentacja. Zadania są śledzone w repozytorium Git, a postępy omawiane na cotygodniowych spotkaniach.
-
-% =====================================================================
 \section{Wykorzystanie GenAI i odpowiedzialność zespołu}
-
-\subsection{Jaki system, w jakim zakresie}
 \begin{itemize}
-    \item \textbf{Claude (Anthropic), w tym Claude Code} -- pomoc w redakcji i strukturyzacji tekstu karty, przygotowaniu kodu \LaTeX{} (tabele, diagram TikZ) oraz, w kolejnych etapach, pomoc przy kodzie prototypu (szkielety funkcji, debugowanie).
-    \item GenAI nie jest wykorzystywane do generowania danych wejściowych modelu ani do podejmowania decyzji projektowych.
+    \item \textbf{System i zakres:} Claude (Anthropic) -- redakcja tekstu, kod \LaTeX{}, pomoc przy kodzie prototypu.
+    \item \textbf{Weryfikacja:} każdy fragment sprawdzany przez zespół; fakty i źródła danych weryfikowane w źródłach pierwotnych, kod testowany na małych przykładach.
+    \item \textbf{Samodzielnie:} wybór tematu, analiza problemu, dobór wariantów i kryteriów, koncepcja systemu.
 \end{itemize}
-
-\subsection{Sposób weryfikacji}
-\begin{itemize}
-    \item Każdy fragment wygenerowany z pomocą AI jest czytany i poprawiany przez członka zespołu odpowiedzialnego za daną sekcję.
-    \item Fakty, nazwy źródeł danych i przepisów są sprawdzane w źródłach pierwotnych (GUS, PSP, akty prawne).
-    \item Kod jest przeglądany przez drugą osobę z zespołu i testowany na małych, ręcznie policzalnych przykładach (np. kilka sektorów i obiektów).
-\end{itemize}
-
-\subsection{Elementy przygotowane samodzielnie}
-\begin{itemize}
-    \item Wybór tematu i analiza problemu decyzyjnego (decydent, interesariusze, cele, ograniczenia, źródła danych, niepewność -- Zadanie 1, wersja pierwotna).
-    \item Dobór kryteriów, preferencji i wariantów decyzyjnych oraz przyjęte założenia przykładu.
-    \item Koncepcja architektury systemu i wybór metod (MCLP, AHP), podział pracy w zespole.
-\end{itemize}
-Zespół ponosi pełną odpowiedzialność za treść dokumentu i rozwiązania.
 
 \end{document}
