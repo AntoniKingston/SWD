@@ -1,0 +1,141 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[polish]{babel}
+\usepackage[a4paper, landscape, margin=10mm]{geometry}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,calc}
+\pagestyle{empty}
+
+\definecolor{autobg}{RGB}{226,240,226}   \definecolor{autofr}{RGB}{60,120,60}
+\definecolor{swdbg}{RGB}{225,236,250}    \definecolor{swdfr}{RGB}{40,90,150}
+\definecolor{humbg}{RGB}{253,236,215}    \definecolor{humfr}{RGB}{190,110,20}
+\definecolor{lanebg}{RGB}{247,247,247}
+\definecolor{decred}{RGB}{180,30,30}
+
+\begin{document}
+\begin{center}
+{\large\bfseries Proces opracowania wieloletniego planu inwestycji ochronnych miasta}\\[1mm]
+{\small Filip Filipkowski (327344), Antoni Kingston (327284), Hubert Sobociński (327315)}
+\vfill
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+    font=\scriptsize,
+    task/.style={draw, rounded corners=3pt, align=center, text width=22mm, minimum height=12mm, thick,
+                 execute at begin node={\hyphenpenalty=10000}},
+    auto/.style={task, fill=autobg, draw=autofr},
+    swd/.style={task, fill=swdbg, draw=swdfr},
+    hum/.style={task, fill=humbg, draw=humfr},
+    gw/.style={diamond, draw, thick, fill=white, minimum size=7mm, inner sep=0pt, font=\small\bfseries},
+    ev/.style={circle, draw, thick, minimum size=6mm, fill=white},
+    evend/.style={circle, draw, line width=2pt, minimum size=6mm, fill=white},
+    flow/.style={-{Stealth[length=2mm]}, thick},
+    back/.style={-{Stealth[length=2mm]}, thick, humfr},
+    info/.style={-{Stealth[length=2mm]}, thick, dashed, gray!70!black},
+    dec/.style={circle, fill=decred, text=white, font=\tiny\bfseries, inner sep=1pt, minimum size=4mm},
+    lbl/.style={font=\tiny, fill=lanebg, inner sep=1pt},
+]
+% --- tory (lanes): wysokość 3.0, centra: -1.5, -4.5, -7.5, -10.5, -13.5 ---
+\def\W{38.2}
+\foreach \i/\name in {0/{Wojewoda /\\MSWiA}, 1/{Prezydent /\\Rada Miasta}, 2/{Wydział\\Zarządzania\\Kryzysowego\\(+ SWD)}, 3/{PSP /\\Obrona Cywilna}, 4/{Rady dzielnic /\\mieszkańcy}} {
+  \fill[lanebg] (0,-3*\i) rectangle (\W,-3*\i-3);
+  \draw[gray] (0,-3*\i) rectangle (\W,-3*\i-3);
+  \draw[gray] (1.5,-3*\i) -- (1.5,-3*\i-3);
+  \node[rotate=90, align=center, font=\scriptsize\bfseries] at (0.75,-3*\i-1.5) {\name};
+}
+
+% --- Wojewoda ---
+\node[ev] (start) at (2.2,-1.5) {};
+\node[font=\tiny, align=center, below=1mm of start] {wytyczne\\i limit};
+\node[hum] (W1) at (4.0,-1.5) {Wydanie wytycznych i limitu dofinansowania};
+
+% --- Wydział ZK: przygotowanie ---
+\node[hum]  (A1) at (4.0,-7.5)  {A1 Analiza wytycznych, wymagania i budżet};
+\node[auto] (A2) at (6.9,-7.5)  {A2 Zebranie i integracja danych};
+\node[auto] (P1) at (6.9,-10.5) {Udostępnienie rejestru budowli ochronnych};
+\node[auto] (A3) at (9.8,-7.5)  {A3 Analiza luk pokrycia (izochrony 15 min, dzień/noc)};
+\node[swd]  (A4) at (12.7,-7.5) {A4 Ustalenie wag kryteriów (AHP)};
+\node[swd]  (A5) at (15.6,-7.5) {A5 Generowanie i porównanie wariantów (what-if)};
+\node[hum, text width=24mm]  (A6) at (18.5,-7.5) {A6 Wybór wariantu rekomendowanego};
+
+% --- opiniowanie i konsultacje ---
+\node[gw]  (G1) at (20.4,-7.5)  {+};
+\node[hum] (A7) at (22.3,-10.5) {A7 Opinia techniczna wariantu};
+\node[hum] (A8) at (22.3,-13.5) {A8 Konsultacje lokalizacji};
+\node[gw]  (G2) at (24.2,-7.5)  {+};
+\node[gw]  (G3) at (25.6,-7.5)  {$\times$};
+\node[font=\tiny, align=center, below=1.5mm of G3] {korekta\\potrzebna?};
+
+% --- Prezydent i Rada ---
+\node[hum] (A9)  at (27.6,-4.5) {A9 Akceptacja rekomendacji (Prezydent)};
+\node[gw]  (G4)  at (29.5,-4.5) {$\times$};
+\node[hum] (A10) at (31.8,-4.5) {A10 Uchwała budżetu / WPF (Rada Miasta)};
+\node[gw]  (G5)  at (33.6,-4.5) {$\times$};
+
+% --- zakończenie ---
+\node[auto]  (A11) at (35.2,-7.5) {A11 Złożenie planu i wniosku o dofinansowanie};
+\node[hum]   (A12) at (35.2,-1.5) {A12 Ocena planu i decyzja o dofinansowaniu};
+\node[evend] (end) at (37.3,-1.5) {};
+\node[font=\tiny, align=center, below=1mm of end] {plan\\zatwierdzony};
+
+% --- punkty decyzyjne ---
+\node[dec] at (A4.south east)  {D1};
+\node[dec] at (A6.south east)  {D2};
+\node[dec] at ($(G3.center)+(0.42,0.38)$) {D3};
+\node[dec] at (A9.south east)  {D4};
+\node[dec] at (A10.south east) {D5};
+\node[dec] at (A12.south west) {D6};
+
+% --- przepływy sekwencyjne ---
+\draw[flow] (start) -- (W1);
+\draw[flow] (W1) -- (A1);
+\draw[flow] (A1) -- (A2);
+\draw[flow] (A2) -- (A3);
+\draw[flow] (A3) -- (A4);
+\draw[flow] (A4) -- (A5);
+\draw[flow] (A5) -- (A6);
+\draw[flow] (A6) -- (G1);
+\draw[flow] (G1.south) |- (A7.west);
+\draw[flow] (G1.south) |- (A8.west);
+\draw[flow] (A7.east) -| (G2.south);
+\draw[flow] (A8.east) -| (G2.south);
+\draw[flow] (G2) -- (G3);
+\draw[flow] (G3.east) -| node[lbl, pos=0.3, below] {nie} (A9.south);
+\draw[flow] (A9) -- (G4);
+\draw[flow] (G4) -- node[lbl, above=1pt] {tak} (A10);
+\draw[flow] (A10) -- (G5);
+\draw[flow] (G5.south) |- node[lbl, pos=0.4, left] {tak} (A11.west);
+\draw[flow] (A11) -- (A12);
+\draw[flow] (A12) -- (end);
+
+% --- pętle powrotne (każda w osobnym korytarzu, bez przecięć) ---
+\draw[back] (G3.north) -- (G3.north |- 0,-6.35) -| node[lbl, pos=0.25, above] {tak -- korekta wariantu} ([xshift=3mm]A5.north);
+\draw[back] (G4.north) -- (G4.north |- 0,-3.6) -| node[lbl, pos=0.25, below] {nie -- zwrot do korekty} ([xshift=-3mm]A5.north);
+\draw[back] (G5.north) -- (G5.north |- 0,-3.3) -| node[lbl, pos=0.04, below] {nie -- zmiana budżetu} ([xshift=5mm]A1.north);
+
+% --- przepływy informacji ---
+\draw[info] (A1.south) |- node[lbl, pos=0.75, above] {zapytanie} (P1.west);
+\draw[info] (P1) -- node[lbl, pos=0.3, right] {rejestr} (A2);
+
+% --- legenda ---
+\begin{scope}[shift={(1.5,-15.8)}, every node/.append style={anchor=west}]
+  \node[auto, text width=18mm, minimum height=5mm] (l1) at (0,0) {automatyzacja};
+  \node[swd,  text width=18mm, minimum height=5mm, right=5mm of l1] (l2) {wsparcie SWD};
+  \node[hum,  text width=18mm, minimum height=5mm, right=5mm of l2] (l3) {człowiek};
+  \node[dec, right=8mm of l3] (l4) {D};
+  \node[right=1mm of l4] (l5) {punkt decyzyjny};
+  \draw[flow] ([xshift=6mm]l5.east) -- ++(0.9,0) node[right] (l6) {przepływ sekwencyjny};
+  \draw[back] ([xshift=6mm]l6.east) -- ++(0.9,0) node[right] (l7) {pętla korekty};
+  \draw[info] ([xshift=6mm]l7.east) -- ++(0.9,0) node[right] (l8) {przepływ informacji};
+  \node[gw, minimum size=5mm, right=8mm of l8] (l9) {+};
+  \node[right=1mm of l9] (l10) {bramka równoległa};
+  \node[gw, minimum size=5mm, right=6mm of l10] (l11) {$\times$};
+  \node[right=1mm of l11] {bramka wyboru};
+\end{scope}
+\end{tikzpicture}%
+}
+\vfill
+\end{center}
+\end{document}
