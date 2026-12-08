@@ -1,0 +1,9 @@
+geopandas>=1.0.1,<2
+networkx>=3.4,<4
+numpy>=1.26,<3
+osmnx>=2,<3
+openpyxl>=3.1,<4
+plotly>=6,<7
+pulp==3.3.0
+scipy>=1.11,<2
+streamlit>=1.55,<2

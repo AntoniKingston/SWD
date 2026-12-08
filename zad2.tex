@@ -1,0 +1,296 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[polish]{babel}
+\usepackage[margin=20mm]{geometry}
+\usepackage{booktabs,tabularx,array,enumitem,amsmath,xcolor,tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[expansion=false]{microtype}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=teal,urlcolor=teal,pdftitle={SafeCity 15 — Zadanie 2}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{2em}
+\setlist{nosep}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\definecolor{navy}{HTML}{15374A}
+\definecolor{water}{HTML}{E7F5F2}
+\definecolor{human}{HTML}{FCF1D9}
+\tikzset{
+  box/.style={draw=navy,fill=water,rounded corners=2pt,align=center,minimum height=11mm,font=\small},
+  person/.style={box,fill=human},
+  flow/.style={-{Stealth[length=2mm]},draw=navy,thick}
+}
+\title{\vspace{-9mm}\textbf{SafeCity 15}\\[2pt]
+\large Zadanie 2 · Wybór metod i implementacja prototypu SWD}
+\author{Filip Filipkowski (327344) \quad Antoni Kingston (327284)\\Hubert Sobociński (327315)}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-6mm}
+
+\section{Problem decyzyjny i przypadek użycia}
+
+Wydział Zarządzania Kryzysowego (WZK) opracowuje wieloletni plan inwestycji ochronnych.
+Wybiera miejsca, typy i pojemności obiektów w granicach limitu inwestycyjnego tak,
+aby możliwie wiele osób otrzymało miejsce w zasięgu 15 minut pieszo.
+Prototyp wykonuje tę analizę dla warszawskiej Pragi-Północ. Korzysta z publicznych danych przestrzennych
+i ludnościowych, a parametry kandydatów przyjmuje na potrzeby demonstracji.
+
+\textbf{Aktor i moment.} Analityk WZK korzysta z prototypu po ustaleniu limitu i przygotowaniu
+wyciągu danych (A1--A2), przed wyborem wariantu do opiniowania (A6).
+Potrzebuje porównać koszt z osiągniętym pokryciem, zobaczyć rozmieszczenie luk i wyjaśnić,
+jak na wynik wpływają preferencje oraz warunki dojścia.
+
+\textbf{Przebieg podstawowy.} Analityk ustawia budżet i scenariusz doboru lokalizacji. Wydział ustala
+porównania kryteriów w AHP. Prototyp generuje cztery warianty, oblicza luki pokrycia, przedstawia ranking
+i pokazuje składniki punktacji. Analityk ogląda mapę i ocenia te same plany w trzech scenariuszach.
+WZK wybiera i uzasadnia propozycję do opinii technicznej, konsultacji i późniejszej akceptacji.
+
+\textbf{Przebiegi alternatywne.} Gdy budżet jest zbyt niski, system podaje minimum dla danej strategii.
+Gdy porównania AHP są niespójne, pokazuje wskaźnik i wstrzymuje rekomendację AHP do korekty.
+Analityk może doprecyzować wielkość nakładów, zmienić preferencje, sprawdzić utrudnienie albo dodać własny plan.
+
+\begin{center}
+\begin{tikzpicture}[node distance=4mm]
+\node[person,text width=24mm] (a1) {\textbf{A1}\\WZK ustala limit};
+\node[box,right=of a1,text width=26mm] (a23) {\textbf{A2--A3}\\dane i luki};
+\node[person,right=of a23,text width=26mm] (a4) {\textbf{A4 / D1}\\preferencje AHP};
+\node[box,right=of a4,text width=28mm] (a5) {\textbf{A5}\\warianty i ranking};
+\node[person,right=of a5,text width=25mm] (a6) {\textbf{A6 / D2}\\wybór WZK};
+\draw[flow] (a1) -- (a23);
+\draw[flow] (a23) -- (a4);
+\draw[flow] (a4) -- (a5);
+\draw[flow] (a5) -- (a6);
+\draw[flow,dashed] (a6.south) -- ++(0,-6mm) -|
+    node[pos=.25,below,font=\footnotesize] {ponowne obliczenia po zmianie parametrów} (a5.south);
+\end{tikzpicture}
+\end{center}
+
+Prototyp automatyzuje obliczenia A3 i przygotowanie porównań A5. Luki w A3 dotyczą planów kandydackich.
+Analiza stanu obecnego wymaga podłączenia rejestru PSP. W A2 prototyp integruje przygotowany lokalnie
+wyciąg źródeł. W A4 oblicza wagi i spójność z ocen wprowadzonych przez WZK.
+Za wybór w A6 odpowiada WZK. Wybrany wariant trafia do opinii technicznej i konsultacji.
+O akceptacji planu, jego finansowaniu i dofinansowaniu decydują odpowiednio Prezydent Miasta,
+Rada Miasta i Wojewoda.
+
+\newpage
+\section{Metody wspomagania decyzji}
+
+\textbf{Dojście i luki pokrycia (A3).} Graf pieszy pochodzi z OpenStreetMap. Algorytm Dijkstry
+szuka najkrótszych tras. Czas dojścia oblicza się z długości trasy, uwzględniając odcinek od
+środka pola GUS do najbliższego węzła sieci. Przy domyślnej prędkości marszu 4,5~km/h
+w 15 minut można pokonać 1125~m.
+Izochrona sieciowa pokazuje osiągalne odcinki i ich fragmenty. Licznik pokrycia obejmuje osoby,
+którym można przydzielić miejsce w tym zasięgu i w granicach pojemności.
+
+\textbf{Lokalizacja i alokacja (A5).} PuLP i CBC rozwiązują zadanie całkowitoliczbowe mieszane.
+Dla każdej dopuszczalnej opcji \(j\) zmienna \(y_j\) oznacza jej wybór, a \(x_{ij}\) liczbę osób
+z pola \(i\) przypisanych do tej opcji. Zmienna alokacji występuje dla par z dojściem w 15 minut.
+Dla ludności \(p_i\), pojemności \(q_j\), nakładów \(c_j\) i budżetu \(B\) obowiązują
+\[
+  \sum_j x_{ij}\le p_i, \qquad \sum_i x_{ij}\le q_j y_j, \qquad
+  \sum_j c_j y_j\le B, \qquad \sum_{j\,\text{w lokalizacji }\ell} y_j\le 1 .
+\]
+Model maksymalizuje liczbę osób z miejscem, a przy remisie minimalizuje nakłady.
+Cel w jednostkach tysięcy zł opisuje \((B+1)\sum_{ij}x_{ij}-\sum_j c_j y_j\).
+Dla ustalonego zestawu binarnego zadanie alokacji jest zadaniem przepływu z całkowitymi
+limitami i ma rozwiązanie całkowite. CBC ma limit dwóch sekund na strategię. Interfejs oznacza status
+optimum lub rozwiązanie dopuszczalne. Jeżeli solver nie zwróci planu, aplikacja pokazuje oznaczony
+najtańszy wykonalny zestaw danej strategii.
+
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+Strategia & Ograniczenia i decyzje wewnątrz wariantu \\
+\midrule
+Adaptacja & Co najmniej jedna opcja adaptacji. Solver wybiera pola i jedną z dwóch pojemności. \\
+Budowa dedykowana & Co najmniej jedna opcja nowej budowy. Każda ma ponad 1000 miejsc. \\
+Sieć rozproszona & Co najmniej dwa małe ukrycia. Katalog przyjmuje po 50 miejsc na ukrycie. \\
+Hybryda & Co najmniej jedna adaptacja i jedna nowa budowa w odrębnych lokalizacjach. \\
+\bottomrule
+\end{tabularx}
+
+Przy ocenie każdej kombinacji scenariusza i planu NetworkX ponownie przydziela miejsca
+maksymalnym przepływem o minimalnym koszcie. Po uzyskaniu największej liczby przydziałów
+minimalizuje łączny czas dojścia, a przy remisie zwiększa łączną kategorię ochrony.
+Dzięki temu ten sam plan można ocenić w dzień, w nocy i po wyłączeniu przejścia.
+
+\textbf{AHP i ranking (A4--A5).} Wydział porównuje pięć kryteriów parami na skali Saaty'ego.
+Z macierzy wzajemnie odwrotnej o dziesięciu niezależnych ocenach wyznaczamy znormalizowany
+wektor własny i \(CR=(\lambda_{\max}-5)/(4\cdot1{,}12)\). Przy \(CR>0{,}10\) punktacja
+jest dostępna do diagnostyki, a rekomendacja czeka na korektę. Wagi łączymy z użytecznościami
+kryteriów sumą ważoną. Gdy punkty są równe, pierwszeństwo ma wyższe pokrycie, potem niższy
+koszt 10-letni, a na końcu kolejność alfabetyczna.
+
+\textbf{Niepewność.} Macierz wypłat zawiera pokrycie tych samych planów w każdym scenariuszu przy
+tym samym budżecie. Maximin maksymalizuje najgorsze pokrycie. Hurwicz ocenia
+\((1-\alpha)\min_s p_s+\alpha\max_s p_s\), gdzie \(p_s\) to pokrycie w scenariuszu \(s\),
+a \(\alpha\) wyraża optymizm. Oba wyniki uzupełniają ranking wielokryterialny AHP.
+
+\newpage
+\section{Kryteria, architektura i prototyp}
+
+\begin{tabularx}{\linewidth}{@{}l l Y@{}}
+\toprule
+Kryterium & Cel & Pomiar i użyteczność w rankingu \\
+\midrule
+Pokrycie & max & Udział ludności, której przydzielono miejsce w 15 min. Użyteczność równa udziałowi. \\
+Czas dojścia & min & Średnia \(t\) w minutach ważona liczbą przydzielonych osób. Użyteczność \(1-t/15\). \\
+Koszt & min & Nakłady plus 10 lat utrzymania bez dyskonta. Dla kosztu \(C\) w mln zł użyteczność \(1/(1+C/50)\). \\
+Pojemność & max & Stosunek wszystkich miejsc w planie do ludności analizowanego sektora. Użyteczność ograniczona do 1. \\
+Kategoria ochrony & max & Średnia \(k\) kategorii 1--4 ważona liczbą przydzielonych osób. Użyteczność \((k-1)/3\). \\
+\bottomrule
+\end{tabularx}
+
+Domyślne wagi odzwierciedlają preferencje określone w karcie projektu. Pokrycie otrzymuje 47,9\%, koszt 21,0\%, ochrona
+i pojemność po 12,0\%, a czas dojścia 7,1\%. Nakłady powyżej budżetu wykluczają plan z rankingu.
+Limit dotyczy inwestycji, a odrębny wskaźnik uwzględnia też koszty eksploatacyjne. Zdolność
+techniczna do realizacji jest w demonstracji założeniem katalogu.
+
+\begin{center}
+\begin{tikzpicture}[node distance=5mm]
+\node[box,text width=34mm] (etl) {\textbf{Przygotowanie GIS}\\GUS i OSM\\GeoPandas, OSMnx};
+\node[box,right=of etl,text width=29mm] (data) {\textbf{Dane lokalne}\\graf, ludność,\\katalog lokalizacji};
+\node[box,right=of data,text width=35mm] (model) {\textbf{Modele Python}\\NetworkX, PuLP/CBC\\AHP i scenariusze};
+\node[person,right=of model,text width=29mm] (ui) {\textbf{Interfejs WZK}\\Streamlit, Plotly\\mapa i ranking};
+\draw[flow] (etl) -- (data);
+\draw[flow] (data) -- (model);
+\draw[flow] (model) -- (ui);
+\draw[flow,dashed] (ui.south) -- ++(0,-6mm) -|
+    node[pos=.24,below,font=\footnotesize] {parametry analizy} (model.south);
+\end{tikzpicture}
+\end{center}
+
+Architektura obejmuje warstwę danych, modelu i interfejsu. GeoPandas rzutuje granicę i filtruje pola
+w układzie EPSG:3035. OSMnx przekształca drogi i chodniki OSM w graf. Aplikacja korzysta z lokalnego
+zbioru danych przestrzennych, dzięki czemu obliczenia są dostępne offline. NetworkX udostępnia deterministyczne
+obliczanie tras i obciążenia obiektów dla ustalonego planu. PuLP pozwala zapisać ograniczenia
+całkowitoliczbowe bez wiązania logiki z interfejsem. Streamlit zapewnia obsługę formularza i sesji
+w jednym procesie Python. Plotly umożliwia powiększanie mapy, odczyt danych pól i porównanie wykresów.
+
+\textbf{Wejście i prezentacja.} WZK podaje limit inwestycyjny, prędkość marszu, scenariusz doboru
+i porównania AHP. Opcjonalnie dodaje własny zestaw. Osobny wybór scenariusza oceny pozwala
+przełączać porę i utrudnienie przy zachowaniu tych samych lokalizacji. Aplikacja wyświetla
+nakłady, liczbę miejsc, status obliczeń, mapę izochron, pokrycie, składniki punktacji i macierz wypłat.
+W brakach rozróżnia osoby bez trasy w 15 minut oraz osoby w zasięgu, dla których zabrakło miejsc.
+
+\newpage
+\section{Dane, weryfikacja i kalibracja}
+
+\begin{tabularx}{\linewidth}{@{}p{33mm}Y@{}}
+\toprule
+Wejście & Zakres i sposób użycia \\
+\midrule
+NSP 2021 [1] & Suma 61\,418 osób w 228 zamieszkanych polach 125 m, których środki mieszczą się
+w granicy dzielnicy. Drobniejsza siatka GUS daje lepszą rozdzielczość dla dojścia w 15 min
+od przyjętej w karcie siatki 1 km. Rozmieszczenie spisowe przybliża noc. \\
+OSM [2] & Granica relacji 2553341 i sieć piesza z migawki 31.05.2026.
+Bufor 1000 m pozwala trasom przejść przez sąsiedztwo. Po przetworzeniu graf zawiera
+77\,311 węzłów i 89\,600 odcinków. \\
+Scenariusz dzienny & 80\% ludności każdego pola pozostaje na miejscu. Reszta trafia do trzech
+rejonów aktywności dziennej w proporcji 50/30/20, z malejącym wpływem do 650 m od środka.
+Zaokrąglenie zachowuje liczbę ludności ogółem po przesunięciu. \\
+Zamknięcie & Hipotetyczne wyłączenie jednego odcinka publicznego przejścia z grafu w scenariuszu
+dziennym. Pozostałe warunki utrzymujemy z przypadku dziennego. \\
+Katalog & 129 hipotetycznych opcji w 61 polach lokalizacji. Nakłady, utrzymanie, pojemność
+i kategoria 1--4 są jawnie demonstracyjne. Opcje rozmieszczono w zamieszkanych polach
+z regularnym próbkowaniem przestrzennym. \\
+\bottomrule
+\end{tabularx}
+
+\textbf{Weryfikacja.} Przeszło dziewięć testów. W małym modelu o znanym wyniku sprawdzono włączenie trasy dokładnie
+15-minutowej, wyłączenie dłuższej, zachowanie po zamknięciu odcinka, geometrię fragmentu
+izochrony i dobór większego obiektu w budżecie. Testy na dzielnicy sprawdzają kompletność strategii,
+bilans ludności, limit inwestycyjny, pojemność, czas tras, spójność AHP oraz odporność
+w macierzy pokrycia. Test Streamlit przechodzi od rekomendacji przez zmianę preferencji
+do budżetu bez wykonalnego wariantu.
+
+\textbf{Walidacja prototypu.} Dane ulic i ludności mają geometrię właściwą dla analizowanej dzielnicy,
+więc model uwzględnia faktyczny układ sieci i zagęszczenie zaludnienia. Sprawdzono bilans
+przydziału w każdym scenariuszu oraz rozróżnienie między zasięgiem i pojemnością.
+Pozwala to ocenić przydatność modelu do porównania wariantów. Wiarygodność inwestycyjna wymaga
+aktualnego rejestru PSP, analiz MPZP i PIG-PIB, weryfikacji zarządców oraz kosztorysów.
+Takich badań terenowych i uzgodnień z WZK w tym etapie nie przeprowadzono.
+
+\textbf{Dostosowanie parametrów.} Skorygowano skalę demografii z 1 km do 125 m i dodano dojście od
+środka pola do węzła. Połączenie ma limit 150 m. W wyciągu mediana tego odcinka wyniosła 11,84 m,
+a najdłuższe połączenie 58,62 m.
+Limit dojścia wynosi 15 minut zgodnie z kartą projektu. W analizie wrażliwości porównano dwie
+prędkości marszu, 4,5 i 3,0~km/h. Dwa profile AHP zweryfikowano przez obliczenie CR
+(0,0115 dla profilu pokrycia i 0,0127 dla profilu kosztu). Stała 50 mln zł w użyteczności kosztu
+utrzymuje tę samą skalę przy zmianie budżetu. Kwoty, prędkości i preferencje mają charakter
+parametrów analizy, a ich kalibracja wdrożeniowa wymaga pomiarów i ocen decydenta.
+
+\textbf{Ograniczenia.} Sieć piesza zależy od kompletności OSM i uogólnia dostęp na poziomie
+ciągów pieszych. Dojście środka pola do węzła przybliża połączenie z budynkiem.
+Model pomija tłok, różnice mobilności, ciągłość działania wejść i ruch przez granicę dzielnicy
+w bilansie ludności. Spis pochodzi z 2021 r., a zmienność dzienna jest hipotezą. Zasięg
+uzyskany dla hipotetycznych obiektów opisuje wynik modelu w danym scenariuszu.
+
+\newpage
+\section{Przykład działania i interpretacja}
+
+W scenariuszu wieloletniego programu inwestycyjnego przyjęto wspólny limit nakładów 150 mln zł
+i prędkość marszu 4,5~km/h. Lokalizacje dobrano i oceniono dla nocnego rozmieszczenia ludności,
+stosując profil AHP „Pokrycie przede wszystkim”. Status CBC „dopuszczalne” oznacza wykonalne
+rozwiązanie uzyskane w limicie czasu. Kolejne uruchomienia mogą zwrócić inne plany o tym statusie.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrrl@{}}
+\toprule
+Wariant & Nakłady [mln zł] & Osoby & Pokrycie & AHP & Status CBC \\
+\midrule
+Budowa dedykowana & 150,00 & 19\,200 & 31,3\% & 0,409 & dopuszczalne \\
+Hybryda & 149,10 & 22\,655 & 36,9\% & 0,396 & dopuszczalne \\
+Adaptacja & 100,60 & 16\,489 & 26,8\% & 0,327 & optimum \\
+Sieć rozproszona & 17,65 & 2\,785 & 4,5\% & 0,242 & optimum \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Budowa dedykowana zajmuje pierwsze miejsce w AHP głównie dzięki najwyższej kategorii ochrony.
+Hybryda obejmuje o 3\,455 osób więcej i uzyskuje najlepszy wynik Maximin (36,9\%).
+Wybór WZK zależy od tego, jaką wagę przypisze ochronie i dostępności miejsc.
+W hybrydzie 38\,720 osób jest w zasięgu dojścia, lecz nie otrzymuje miejsca. Kolejne 43 osoby
+są poza zasięgiem. W tym planie główna luka wynika więc z pojemności obiektów.
+
+\begin{tabularx}{\linewidth}{@{}p{36mm}Y@{}}
+\toprule
+Zmiana w analizie & Zaobserwowany efekt \\
+\midrule
+Preferencje &
+W profilu „Koszt przede wszystkim” prowadzi sieć rozproszona. Uzyskuje 0,480 pkt przy
+pokryciu 4,5\% i nakładach 17,65 mln zł. \\
+Budżet &
+Przy limicie 60 mln zł najwięcej osób objęła adaptacja (10\,600, 17,3\%). Przy 150 mln zł
+najwyższe pokrycie ma hybryda (22\,655, 36,9\%). Sama adaptacja osiąga maksimum katalogu
+już przy nakładach 100,60 mln zł. \\
+Pora &
+Przy tych samych obiektach hybryda zapewnia miejsce 22\,850 osobom w dzień i 22\,655 w nocy.
+Różnica wynika ze zmiany rozmieszczenia ludności względem obiektów. \\
+Prędkość marszu &
+W ponownej ocenie tego samego planu hybrydowego przy 3,0~km/h zasięg dojścia skraca się
+z 1125 do 750~m. Nocą liczba osób z miejscem spada z 22\,655 do 20\,489 (33,4\%). \\
+Utrudnienie &
+Zamknięcie wybranego odcinka nie zmienia pokrycia hybrydy w scenariuszu dziennym.
+W sieci rozproszonej przydział spada z 2\,778 do 2\,777 osób. \\
+\bottomrule
+\end{tabularx}
+
+\section{GenAI i odpowiedzialność zespołu}
+
+Korzystano z GenAI do pomocy w pisaniu kodu i przygotowaniu testów prototypu.
+Wyniki weryfikowano na przykładach o znanym rozwiązaniu oraz w scenariuszach dla Pragi-Północ.
+
+Zespół samodzielnie zdefiniował problem decyzyjny, warianty, kryteria i przebieg decyzji.
+Filip Filipkowski odpowiadał za dane i izochrony, Antoni Kingston za model optymalizacji i AHP,
+a Hubert Sobociński za interfejs i dokumentację.
+
+\small
+\textbf{Źródła.} [1] \href{https://portal.geo.stat.gov.pl/aktualnosci/dane-tabelaryczne-o-ludnosci-krajowej-z-nsp-2021-w-siatce-kwadratow-125m-x-125m-udostepnione-do-pobrania/}{GUS, NSP 2021, siatka 125 m}.
+[2] \href{https://www.openstreetmap.org/copyright}{OpenStreetMap contributors, ODbL} i
+\href{https://www.openstreetmap.org/relation/2553341}{granica Pragi-Północ}.
+\end{document}
