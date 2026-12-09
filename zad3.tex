@@ -1,0 +1,280 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[polish]{babel}
+\usepackage{booktabs,tabularx,array,amsmath}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\hypersetup{pdftitle={SafeCity 15 — Zadanie 3}}
+
+% --- styl zgodny z zad2.tex ---
+\definecolor{navy}{HTML}{15374A}
+\definecolor{water}{HTML}{E7F5F2}
+\definecolor{human}{HTML}{FCF1D9}
+\definecolor{accent}{HTML}{1F8A70}
+\definecolor{warn}{HTML}{B5532A}
+\usetheme{default}
+\setbeamercolor{frametitle}{fg=navy}
+\setbeamercolor{title}{fg=navy}
+\setbeamercolor{structure}{fg=accent}
+\setbeamercolor{block title}{fg=white,bg=navy}
+\setbeamercolor{block body}{bg=water}
+\setbeamercolor{block title alerted}{fg=white,bg=warn}
+\setbeamercolor{block body alerted}{bg=human}
+\setbeamerfont{frametitle}{series=\bfseries}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{footline}{\hfill\scriptsize\color{navy!70}\insertsection\quad\insertframenumber/\inserttotalframenumber\hspace*{4mm}\vspace*{2mm}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\tikzset{
+  box/.style={draw=navy,fill=water,rounded corners=2pt,align=center,minimum height=11mm,font=\small},
+  person/.style={box,fill=human},
+  flow/.style={-{Stealth[length=2mm]},draw=navy,thick}
+}
+
+\title{SafeCity 15}
+\subtitle{System wspomagania decyzji o sieci miejsc ochrony\\Zadanie 3 · Prezentacja i obrona projektu}
+\author{Filip Filipkowski (327344) \and Antoni Kingston (327284) \and Hubert Sobociński (327315)}
+\institute{Systemy Wspomagania Decyzji}
+\date{}
+\begin{document}
+
+% Plan czasu (15 min): slajdy ok. 7 min, demo Streamlit ok. 4-5 min, pytania ok. 3 min.
+
+\begin{frame}
+\titlepage
+\end{frame}
+
+% =====================================================================
+\section{Problem i rozwiązanie}
+
+\begin{frame}{Problem, decydent i istota rozwiązania}
+\small
+\begin{columns}[T]
+\column{.52\textwidth}
+\begin{block}{Kluczowe pytanie}
+Gdzie i jakie obiekty ochronne (adaptacja czy budowa, jaka pojemność) zrealizować,
+aby \textbf{w ramach budżetu} jak najwięcej osób miało miejsce w zasięgu
+\textbf{15 minut pieszo} (3~km/h $\Rightarrow$ 750~m)?
+\end{block}
+\begin{itemize}
+\item \textbf{Decydent:} Wydział Zarządzania Kryzysowego; zatwierdzają Prezydent, Rada Miasta, Wojewoda.
+\item \textbf{Trudność:} sprzeczne kryteria, niepewność (dzień/noc, zniszczenia), budżet, presja społeczna.
+\item \textbf{Demo:} Praga-Północ, 61\,418 mieszkańców.
+\end{itemize}
+\column{.46\textwidth}
+\textbf{SafeCity 15}
+\begin{enumerate}
+\item dojścia po sieci pieszej OSM,
+\item dobór lokalizacji i pojemności w budżecie (MILP),
+\item ranking wg preferencji WZK (AHP),
+\item odporność: dzień, noc, zamknięcie (Maximin).
+\end{enumerate}
+\begin{block}{Wartość}
+Warianty w minutach zamiast tygodni, mapa luk, jawne uzasadnienie;
+więcej osób chronionych za tę samą kwotę.
+\end{block}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Dane, kryteria i działanie systemu}
+\begin{center}
+\begin{tikzpicture}[node distance=4mm]
+\node[box,text width=25mm] (etl) {\textbf{GIS}\\GUS 125 m, OSM};
+\node[box,right=of etl,text width=25mm] (data) {\textbf{Dane lokalne}\\graf, ludność,\\129 opcji};
+\node[box,right=of data,text width=27mm] (model) {\textbf{Modele}\\NetworkX, PuLP/CBC\\AHP, scenariusze};
+\node[person,right=of model,text width=23mm] (ui) {\textbf{Interfejs WZK}\\Streamlit, Plotly};
+\draw[flow] (etl) -- (data);
+\draw[flow] (data) -- (model);
+\draw[flow] (model) -- (ui);
+\draw[flow,dashed] (ui.south) -- ++(0,-5mm) -| node[pos=.25,below,font=\footnotesize] {budżet, wagi, tempo, scenariusz} (model.south);
+\end{tikzpicture}
+\end{center}
+\vspace{1mm}
+\small
+\begin{columns}[T]
+\column{.5\textwidth}
+\footnotesize
+\begin{tabular}{@{}llr@{}}
+\toprule
+Kryterium & Cel & Waga AHP \\
+\midrule
+Pokrycie w 15 min & max & 47,9\% \\
+Koszt 10-letni & min & 21,0\% \\
+Kategoria ochrony 1--4 & max & 12,0\% \\
+Pojemność / ludność & max & 12,0\% \\
+Średni czas dojścia & min & 7,1\% \\
+\bottomrule
+\end{tabular}\\[1mm]
+$CR=0{,}0115$; budżet to ograniczenie twarde.
+\column{.48\textwidth}
+\[
+\max\;(B+1)\textstyle\sum_{ij}x_{ij}-\sum_j c_j y_j
+\]
+\[
+\textstyle\sum_j x_{ij}\le p_i,\ \sum_i x_{ij}\le q_j y_j,\ \sum_j c_j y_j\le B
+\]
+Dla par z dojściem $\le$ 15 min. Ten sam plan ocenia się potem w 3 scenariuszach (przepływ min. kosztu).
+\end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Demonstracja}
+
+\begin{frame}{Wynik: 150 mln zł, 3,0 km/h, dobór nocny}
+\small
+\begin{center}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Wariant & Nakłady [mln zł] & Osoby z miejscem & Pokrycie & AHP & Maximin \\
+\midrule
+\textbf{Budowa dedykowana} & 150,00 & 19\,200 & 31,3\% & \textbf{0,407} & 31,0\% \\
+\textbf{Hybryda} & 149,10 & \textbf{22\,489} & \textbf{36,6\%} & 0,391 & \textbf{36,2\%} \\
+Adaptacja & 100,60 & 16\,323 & 26,6\% & 0,322 & 26,2\% \\
+Sieć rozproszona & 17,65 & 2\,743 & 4,5\% & 0,240 & 4,5\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{columns}[T]
+\column{.5\textwidth}
+\begin{block}{Interpretacja}
+AHP wskazuje \textbf{budowę dedykowaną} (najwyższa ochrona). \textbf{Hybryda} chroni
++3\,289 osób przy niższych nakładach i wygrywa Maximin. Wybór zależy od wagi
+\emph{ochrony} wobec \emph{dostępności}; decyduje WZK.
+\end{block}
+\column{.46\textwidth}
+\begin{block}{Gdzie jest luka (hybryda, noc)}
+36\,612 osób w zasięgu bez miejsca, 2\,317 poza zasięgiem 750~m
+$\Rightarrow$ ogranicza głównie \textbf{pojemność}.
+\end{block}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Demonstracja na żywo (ok. 4 min)}
+\small
+\begin{tabularx}{\linewidth}{@{}p{42mm}Y@{}}
+\toprule
+Krok w aplikacji & Na co zwrócić uwagę \\
+\midrule
+1. Scenariusz bazowy, mapa & Izochrony 750~m, pola bez miejsca, ranking i składniki punktacji AHP. \\
+2. Priorytet „Koszt przede wszystkim” & Prowadzi sieć rozproszona przy pokryciu tylko 4,5\%: cena preferencji. \\
+3. Budżet 60 mln zł, potem 0 & Prowadzi adaptacja (17,3\%); przy 0 system podaje minimalny budżet strategii. \\
+4. Hybryda: dzień / noc, tempo 4,5~km/h & 22\,257 vs 22\,489 osób; przy 4,5~km/h poza zasięgiem 43 zamiast 2\,317. \\
+\bottomrule
+\end{tabularx}
+\vspace{3mm}
+\begin{alertblock}{Ograniczenia, o których mówimy wprost}
+Katalog i koszty są hipotetyczne; CBC ma limit 2~s (status „dopuszczalne”);
+spis z 2021 r.; jedno tempo marszu; pojedyncze zamknięcie przejścia nie zmienia wyniku.
+\end{alertblock}
+\end{frame}
+
+% =====================================================================
+\section{Uzasadnienie i wdrożenie}
+
+\begin{frame}{Uzasadnienie wyborów projektowych}
+\small
+\begin{tabularx}{\linewidth}{@{}p{38mm}Y@{}}
+\toprule
+Wybór & Dlaczego \\
+\midrule
+Sieć piesza + Dijkstra & 15 min to dojście ulicami, nie promień w linii prostej. \\
+MILP lokalizacja--alokacja & Twarde ograniczenia: budżet, pojemność, jedna opcja na lokalizację. \\
+AHP & Preferencje WZK z porównań parami, kontrola spójności. \\
+Maximin / Hurwicz & Niepewność scenariuszy bez znanych prawdopodobieństw. \\
+Python, PuLP/CBC, Streamlit & Narzędzia otwarte, jeden język od GIS do UI, szybki prototyp. \\
+Architektura 3-warstwowa & Model niezależny od UI; lokalny wyciąg danych daje powtarzalność; 9 testów. \\
+\bottomrule
+\end{tabularx}
+\end{frame}
+
+\begin{frame}{Wdrożenie: warunki, role, ryzyka}
+\small
+\begin{columns}[T]
+\column{.48\textwidth}
+\textbf{Warunki i integracja}
+\begin{itemize}
+\item Rejestr PSP, miejski GIS (BDOT10k, MPZP), kosztorysy.
+\item Element procesu planu inwestycji i WPF.
+\item Serwer wewnętrzny: lokalizacje schronów to dane wrażliwe.
+\end{itemize}
+\textbf{Role:} analityk WZK (analizy), kierownictwo WZK (AHP, wybór),
+GIS/IT (dane), PSP (weryfikacja).
+\column{.5\textwidth}
+\begin{alertblock}{Główne ryzyka $\to$ przeciwdziałanie}
+\begin{itemize}
+\item Nieaktualne dane $\to$ właściciel danych, harmonogram aktualizacji.
+\item Ślepe zaufanie do wyniku $\to$ rekomendacja zawsze z analizą wrażliwości.
+\item Wyciek lokalizacji $\to$ kontrola dostępu.
+\item Opór organizacyjny $\to$ pilotaż w jednej dzielnicy, szkolenia.
+\end{itemize}
+\end{alertblock}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Ocena ekonomiczna i pozaekonomiczna}
+\small
+\begin{columns}[T]
+\column{.48\textwidth}
+\textbf{Koszty SWD} {\scriptsize(szacunki rzędu wielkości)}
+\begin{itemize}
+\item Rozwój: ok. 0,4--0,6 mln zł.
+\item Dane i utrzymanie: ok. 0,15--0,2 mln zł/rok.
+\end{itemize}
+Łącznie poniżej \textbf{1\%} programu 150 mln zł.\\[2mm]
+\textbf{KPI:} \% ludności z miejscem (dzień/noc), osoby poza zasięgiem,
+koszt na chronioną osobę, czas przygotowania wariantów.
+\column{.5\textwidth}
+\textbf{Korzyść (z modelu)}, tys. zł na osobę z miejscem\\[1mm]
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Wariant & nakłady & 10 lat \\
+\midrule
+Hybryda & 6,63 & 7,46 \\
+Budowa dedyk. & 7,81 & 8,56 \\
+\bottomrule
+\end{tabular}\\[1mm]
+Ten sam budżet daje \textbf{+3\,289 osób} z miejscem.\\[1mm]
+\textbf{Pozaekonomiczne:} bezpieczeństwo, przejrzystość, argumenty wobec Wojewody i Rady.
+\end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Zespół}
+
+\begin{frame}{Organizacja pracy, GenAI i refleksja}
+\small
+\begin{columns}[T]
+\column{.5\textwidth}
+\textbf{Podział zadań}
+\begin{itemize}
+\item \textbf{F. Filipkowski:} dane GUS/OSM, graf pieszy, izochrony, scenariusz dzienny i zamknięcie; karta problemu (Z1).
+\item \textbf{A. Kingston:} model MILP, przydział ludności, AHP, analiza wrażliwości i kalibracja; raport Z2.
+\item \textbf{H. Sobociński:} interfejs Streamlit, mapa i wykresy, testy; diagram procesu (BPMN), ocena wdrożenia i prezentacja (Z3).
+\item \textbf{Wspólnie:} wybór problemu, warianty i kryteria, weryfikacja wyników.
+\end{itemize}
+\column{.48\textwidth}
+\textbf{GenAI}: asystent przy kodzie, testach, \LaTeX{}; wyniki weryfikowane testami
+i ręcznym porównaniem liczb. Przykład korekty: tempo 4,5 $\to$ 3~km/h po analizie zespołu.\\[2mm]
+\textbf{Człowiek a system}: SWD liczy i porządkuje, \textbf{nie decyduje}:
+założenia, wagi i wybór należą do WZK.
+\end{columns}
+\end{frame}
+
+\begin{frame}{Podsumowanie i dalszy rozwój}
+\begin{block}{SafeCity 15}
+\begin{itemize}
+\item Łączy GIS, MILP, AHP i analizę odporności w jednym narzędziu dla WZK.
+\item Praga-Północ, 150 mln zł, 3~km/h: AHP wskazuje budowę dedykowaną (31,3\%),
+  hybryda daje największe i najodporniejsze pokrycie (36,6\%).
+\end{itemize}
+\end{block}
+\textbf{Dalej:} rejestr PSP i kosztorysy zamiast katalogu, całe miasto, wielokrotne zamknięcia
+(mosty), zróżnicowana mobilność, harmonogram wieloletni.
+\begin{center}
+\Large\textcolor{navy}{Dziękujemy. Pytania?}
+\end{center}
+\end{frame}
+
+\end{document}

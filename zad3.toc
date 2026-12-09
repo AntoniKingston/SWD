@@ -1,0 +1,5 @@
+\babel@toc {polish}{}\relax 
+\beamer@sectionintoc {1}{Problem i rozwiązanie}{2}{0}{1}
+\beamer@sectionintoc {2}{Demonstracja}{4}{0}{2}
+\beamer@sectionintoc {3}{Uzasadnienie i wdrożenie}{6}{0}{3}
+\beamer@sectionintoc {4}{Zespół}{9}{0}{4}

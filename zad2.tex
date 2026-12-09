@@ -81,8 +81,9 @@ Rada Miasta i Wojewoda.
 
 \textbf{Dojście i luki pokrycia (A3).} Graf pieszy pochodzi z OpenStreetMap. Algorytm Dijkstry
 szuka najkrótszych tras. Czas dojścia oblicza się z długości trasy, uwzględniając odcinek od
-środka pola GUS do najbliższego węzła sieci. Przy domyślnej prędkości marszu 4,5~km/h
-w 15 minut można pokonać 1125~m.
+środka pola GUS do najbliższego węzła sieci. Przy domyślnej prędkości marszu 3,0~km/h
+w 15 minut można pokonać 750~m. To ostrożne tempo ewakuacji populacji mieszanej (osoby starsze, dzieci,
+noc, stres, schody), niższe od typowego tempa spaceru 4,5--5~km/h.
 Izochrona sieciowa pokazuje osiągalne odcinki i ich fragmenty. Licznik pokrycia obejmuje osoby,
 którym można przydzielić miejsce w tym zasięgu i w granicach pojemności.
 
@@ -217,8 +218,8 @@ Takich badań terenowych i uzgodnień z WZK w tym etapie nie przeprowadzono.
 \textbf{Dostosowanie parametrów.} Skorygowano skalę demografii z 1 km do 125 m i dodano dojście od
 środka pola do węzła. Połączenie ma limit 150 m. W wyciągu mediana tego odcinka wyniosła 11,84 m,
 a najdłuższe połączenie 58,62 m.
-Limit dojścia wynosi 15 minut zgodnie z kartą projektu. W analizie wrażliwości porównano dwie
-prędkości marszu, 4,5 i 3,0~km/h. Dwa profile AHP zweryfikowano przez obliczenie CR
+Limit dojścia wynosi 15 minut zgodnie z kartą projektu. W analizie wrażliwości porównano domyślne,
+ostrożne tempo 3,0~km/h z optymistycznym 4,5~km/h. Dwa profile AHP zweryfikowano przez obliczenie CR
 (0,0115 dla profilu pokrycia i 0,0127 dla profilu kosztu). Stała 50 mln zł w użyteczności kosztu
 utrzymuje tę samą skalę przy zmianie budżetu. Kwoty, prędkości i preferencje mają charakter
 parametrów analizy, a ich kalibracja wdrożeniowa wymaga pomiarów i ocen decydenta.
@@ -233,7 +234,7 @@ uzyskany dla hipotetycznych obiektów opisuje wynik modelu w danym scenariuszu.
 \section{Przykład działania i interpretacja}
 
 W scenariuszu wieloletniego programu inwestycyjnego przyjęto wspólny limit nakładów 150 mln zł
-i prędkość marszu 4,5~km/h. Lokalizacje dobrano i oceniono dla nocnego rozmieszczenia ludności,
+i prędkość marszu 3,0~km/h. Lokalizacje dobrano i oceniono dla nocnego rozmieszczenia ludności,
 stosując profil AHP „Pokrycie przede wszystkim”. Status CBC „dopuszczalne” oznacza wykonalne
 rozwiązanie uzyskane w limicie czasu. Kolejne uruchomienia mogą zwrócić inne plany o tym statusie.
 
@@ -243,40 +244,43 @@ rozwiązanie uzyskane w limicie czasu. Kolejne uruchomienia mogą zwrócić inne
 \toprule
 Wariant & Nakłady [mln zł] & Osoby & Pokrycie & AHP & Status CBC \\
 \midrule
-Budowa dedykowana & 150,00 & 19\,200 & 31,3\% & 0,409 & dopuszczalne \\
-Hybryda & 149,10 & 22\,655 & 36,9\% & 0,396 & dopuszczalne \\
-Adaptacja & 100,60 & 16\,489 & 26,8\% & 0,327 & optimum \\
-Sieć rozproszona & 17,65 & 2\,785 & 4,5\% & 0,242 & optimum \\
+Budowa dedykowana & 150,00 & 19\,200 & 31,3\% & 0,407 & dopuszczalne \\
+Hybryda & 149,10 & 22\,489 & 36,6\% & 0,391 & dopuszczalne \\
+Adaptacja & 100,60 & 16\,323 & 26,6\% & 0,322 & optimum \\
+Sieć rozproszona & 17,65 & 2\,743 & 4,5\% & 0,240 & optimum \\
 \bottomrule
 \end{tabular}
 \end{center}
 
 Budowa dedykowana zajmuje pierwsze miejsce w AHP głównie dzięki najwyższej kategorii ochrony.
-Hybryda obejmuje o 3\,455 osób więcej i uzyskuje najlepszy wynik Maximin (36,9\%).
+Hybryda obejmuje o 3\,289 osób więcej i uzyskuje najlepszy wynik Maximin (36,2\%, najsłabszy jest dzień).
 Wybór WZK zależy od tego, jaką wagę przypisze ochronie i dostępności miejsc.
-W hybrydzie 38\,720 osób jest w zasięgu dojścia, lecz nie otrzymuje miejsca. Kolejne 43 osoby
-są poza zasięgiem. W tym planie główna luka wynika więc z pojemności obiektów.
+W hybrydzie 36\,612 osób jest w zasięgu dojścia, lecz nie otrzymuje miejsca. Kolejne 2\,317 osób
+jest poza zasięgiem 750~m. Główna luka wynika więc z pojemności obiektów, ale przy ostrożnym tempie
+marszu rośnie znaczenie luk zasięgu.
 
 \begin{tabularx}{\linewidth}{@{}p{36mm}Y@{}}
 \toprule
 Zmiana w analizie & Zaobserwowany efekt \\
 \midrule
 Preferencje &
-W profilu „Koszt przede wszystkim” prowadzi sieć rozproszona. Uzyskuje 0,480 pkt przy
+W profilu „Koszt przede wszystkim” prowadzi sieć rozproszona. Uzyskuje 0,479 pkt przy
 pokryciu 4,5\% i nakładach 17,65 mln zł. \\
 Budżet &
 Przy limicie 60 mln zł najwięcej osób objęła adaptacja (10\,600, 17,3\%). Przy 150 mln zł
-najwyższe pokrycie ma hybryda (22\,655, 36,9\%). Sama adaptacja osiąga maksimum katalogu
+najwyższe pokrycie ma hybryda (22\,489, 36,6\%). Sama adaptacja osiąga maksimum katalogu
 już przy nakładach 100,60 mln zł. \\
 Pora &
-Przy tych samych obiektach hybryda zapewnia miejsce 22\,850 osobom w dzień i 22\,655 w nocy.
+Przy tych samych obiektach hybryda zapewnia miejsce 22\,257 osobom w dzień i 22\,489 w nocy.
 Różnica wynika ze zmiany rozmieszczenia ludności względem obiektów. \\
 Prędkość marszu &
-W ponownej ocenie tego samego planu hybrydowego przy 3,0~km/h zasięg dojścia skraca się
-z 1125 do 750~m. Nocą liczba osób z miejscem spada z 22\,655 do 20\,489 (33,4\%). \\
+W ponownej ocenie tego samego planu hybrydowego przy optymistycznym 4,5~km/h zasięg rośnie
+z 750 do 1125~m. Nocą liczba osób z miejscem rośnie tylko z 22\,489 do 22\,655 (36,9\%), ale liczba osób
+poza zasięgiem spada z 2\,317 do 43. W budowie dedykowanej spada z 5\,333 do 434. \\
 Utrudnienie &
-Zamknięcie wybranego odcinka nie zmienia pokrycia hybrydy w scenariuszu dziennym.
-W sieci rozproszonej przydział spada z 2\,778 do 2\,777 osób. \\
+Przy 3,0~km/h zamknięcie wybranego odcinka nie zmienia pokrycia żadnego planu, bo objazdy
+mieszczą się w zasięgu. Przy 4,5~km/h przydział sieci rozproszonej spada o jedną osobę.
+Pojedyncze zamknięcie jest więc słabym testem odporności. \\
 \bottomrule
 \end{tabularx}
 
