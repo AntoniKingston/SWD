@@ -128,7 +128,7 @@ class InterfaceTests(unittest.TestCase):
         app.selectbox(key="ranking-priority").select(PROFILE_COST).run()
         self.assertFalse(app.exception)
         self.assertIn("Sieć rozproszona", [header.value.rsplit(" · ", 1)[-1] for header in app.subheader])
-        self.assertIn("Automatycznie · Sieć rozproszona", app.selectbox(key="selected-plan").options)
+        self.assertIn("Wybrano automatycznie: **Sieć rozproszona**", [caption.value for caption in app.caption])
 
         app.selectbox(key="selected-plan").select("Hybryda").run()
         conditions = next(widget for widget in app.get("button_group") if widget.key == "scenario-view")

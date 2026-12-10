@@ -186,13 +186,18 @@ def choose_plan(evaluations, ranked, scenario, budget, preferences):
         affordable = (item for item in options.values() if item.capex <= budget)
         default = max(affordable, key=lambda item: item.scenarios[scenario].covered, default=None)
 
-    automatic_label = f"Automatycznie · {default.plan.name}" if default else "Brak planu w budżecie"
+    # Streamlit pamięta wybór po etykiecie. Etykiety muszą być stałe, a plan,
+    # który zniknął z listy, wraca do wyboru automatycznego.
+    if st.session_state.get("selected-plan") not in (AUTOMATIC_PLAN, *options):
+        st.session_state["selected-plan"] = AUTOMATIC_PLAN
     selection = st.selectbox(
         "Plan na mapie i wykresie", (AUTOMATIC_PLAN, *options), key="selected-plan",
-        format_func=lambda value: automatic_label if value == AUTOMATIC_PLAN else value,
         help="Wybierz nazwę, żeby oglądać ten sam plan przy zmianie warunków. Wybór automatyczny śledzi ranking.",
     )
-    return default if selection == AUTOMATIC_PLAN else options[selection]
+    if selection != AUTOMATIC_PLAN:
+        return options[selection]
+    st.caption(f"Wybrano automatycznie: **{default.plan.name}**" if default else "Brak planu w budżecie.")
+    return default
 
 
 def show_map(district, result, scenario, speed, budget):
