@@ -4,7 +4,7 @@ from itertools import chain
 import networkx as nx
 import plotly.graph_objects as go
 
-from swd.data import District, Scenario
+from swd.data import DEFAULT_WALK_MINUTES, District, Scenario
 from swd.model import PlanEvaluation, allowable_distance
 
 COLORS = {
@@ -14,10 +14,13 @@ COLORS = {
 }
 
 
-def isochrone_segments(district: District, scenario: Scenario, site_nodes: tuple[int, ...], speed: float):
+def isochrone_segments(
+    district: District, scenario: Scenario, site_nodes: tuple[int, ...], speed: float,
+    minutes: int = DEFAULT_WALK_MINUTES,
+):
     if not site_nodes:
         return ()
-    limit = allowable_distance(speed)
+    limit = allowable_distance(speed, minutes)
     graph = district.walking_network(scenario)
     distances = nx.multi_source_dijkstra_path_length(graph, site_nodes, cutoff=limit, weight="weight")
     segments = []
@@ -72,8 +75,9 @@ def district_map(district: District, result: PlanEvaluation | None, scenario: Sc
     figure.add_trace(lines(district.boundary, "#64748b", 1.8, "Granica dzielnicy"))
     metrics = result.scenarios.get(scenario) if result else None
     if metrics:
-        segments = isochrone_segments(district, scenario, tuple(site.node for site in result.plan.sites), speed)
-        figure.add_trace(lines(segments, "#14a58b", 2, "Dojście w 15 min"))
+        segments = isochrone_segments(district, scenario, tuple(site.node for site in result.plan.sites), speed,
+                                      result.walk_minutes)
+        figure.add_trace(lines(segments, "#14a58b", 2, f"Dojście w {result.walk_minutes} min"))
         coverage = {item.zone.id: item for item in metrics.zones}
     else:
         coverage = {}
@@ -101,7 +105,7 @@ def district_map(district: District, result: PlanEvaluation | None, scenario: Sc
         counts = [(coverage[zone.id].assigned, coverage[zone.id].without_place, coverage[zone.id].without_route)
                   for zone in zones]
         hover += ("<br>Z miejscem %{customdata[0]}<br>Dojdą, lecz zabrakło miejsc %{customdata[1]}"
-                  "<br>Bez dojścia w 15 min %{customdata[2]}")
+                  f"<br>Bez dojścia w {result.walk_minutes} min %{{customdata[2]}}")
     figure.add_trace(go.Scattergl(
         x=x, y=y, mode="markers", name="Pola ludności", marker=markers,
         text=[zone.population(scenario) for zone in zones], customdata=counts,

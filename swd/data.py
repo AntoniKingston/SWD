@@ -6,7 +6,8 @@ from pathlib import Path
 
 import networkx as nx
 
-WALK_LIMIT_SECONDS = 900
+DEFAULT_WALK_MINUTES = 15
+WALK_LIMIT_SECONDS = DEFAULT_WALK_MINUTES * 60
 DEFAULT_SPEED = 4.5
 MAINTENANCE_YEARS = 10
 DATA_PATH = Path(__file__).resolve().parents[1] / "data" / "praga_polnoc.json.gz"

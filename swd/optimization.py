@@ -88,7 +88,10 @@ def optimize_plan(
     capex = lpSum(site.capex * selected[site.id] for site in sites)
     covered = lpSum(flow for flows in demand_flows.values() for flow in flows)
     problem += capex <= budget
-    problem += covered * (budget + 1) - capex
+    # Pokrycie ma pierwszeństwo przed kosztem. Waga nie musi przekraczać łącznych nakładów,
+    # co utrzymuje współczynniki w zakresie dokładności solvera przy bardzo dużych limitach.
+    spend_cap = min(budget, sum(site.capex for site in sites))
+    problem += covered * (spend_cap + 1) - capex
 
     solver = PULP_CBC_CMD(msg=False, timeLimit=SOLVER_TIMEOUT_SECONDS, threads=1)
     problem.solve(solver)

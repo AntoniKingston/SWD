@@ -4,7 +4,7 @@ from math import ceil
 
 import networkx as nx
 
-from swd.data import MAINTENANCE_YEARS, WALK_LIMIT_SECONDS, District, Scenario, Site, Zone
+from swd.data import DEFAULT_WALK_MINUTES, MAINTENANCE_YEARS, District, Scenario, Site, Zone
 from swd.optimization import STRATEGIES, Plan, optimize_plan
 from swd.preferences import Preferences
 
@@ -53,6 +53,7 @@ class PlanEvaluation:
     capex: int
     total_cost: int
     capacity: int
+    walk_minutes: int = DEFAULT_WALK_MINUTES
 
 
 @dataclass(frozen=True)
@@ -65,13 +66,15 @@ class Assessment:
         return sum(self.contributions)
 
 
-def allowable_distance(speed: float) -> float:
-    return WALK_LIMIT_SECONDS * speed / 3.6
+def allowable_distance(speed: float, minutes: int = DEFAULT_WALK_MINUTES) -> float:
+    return minutes * 60 * speed / 3.6
 
 
-def travel_times(district: District, scenario: Scenario, speed: float) -> dict[str, dict[str, int]]:
+def travel_times(
+    district: District, scenario: Scenario, speed: float, minutes: int = DEFAULT_WALK_MINUTES,
+) -> dict[str, dict[str, int]]:
     graph = district.walking_network(scenario)
-    max_metres = allowable_distance(speed)
+    max_metres = allowable_distance(speed, minutes)
     by_node = {
         node: nx.single_source_dijkstra_path_length(graph, node, cutoff=max_metres, weight="weight")
         for node in sorted({site.node for site in district.sites})
@@ -147,9 +150,10 @@ def measure(district: District, plan: Plan, scenario: Scenario, times: dict[str,
 
 def generate_plans(
     district: District, budget: int, design: Scenario, speed: float, custom_ids: tuple[str, ...] = (),
+    minutes: int = DEFAULT_WALK_MINUTES,
 ) -> tuple[PlanEvaluation, ...]:
-    normal = travel_times(district, Scenario.DAY, speed)
-    disrupted = travel_times(district, Scenario.DISRUPTION, speed)
+    normal = travel_times(district, Scenario.DAY, speed, minutes)
+    disrupted = travel_times(district, Scenario.DISRUPTION, speed, minutes)
     all_times = {scenario: disrupted if scenario == Scenario.DISRUPTION else normal for scenario in Scenario}
     plans = [optimize_plan(name, district, design, budget, all_times[design]) for name in STRATEGIES]
     if custom_ids:
@@ -162,10 +166,10 @@ def generate_plans(
         status = "Wybór użytkownika" if cost <= budget else "Powyżej limitu budżetowego"
         plans.append(Plan(CUSTOM_PLAN, sites, status, cost))
 
-    return tuple(evaluate_plan(district, plan, all_times) for plan in plans)
+    return tuple(evaluate_plan(district, plan, all_times, minutes) for plan in plans)
 
 
-def evaluate_plan(district: District, plan: Plan, times) -> PlanEvaluation:
+def evaluate_plan(district: District, plan: Plan, times, minutes: int = DEFAULT_WALK_MINUTES) -> PlanEvaluation:
     capex = sum(site.capex for site in plan.sites)
     return PlanEvaluation(
         plan=plan,
@@ -174,6 +178,7 @@ def evaluate_plan(district: District, plan: Plan, times) -> PlanEvaluation:
         capex=capex,
         total_cost=capex + MAINTENANCE_YEARS * sum(site.annual_cost for site in plan.sites),
         capacity=sum(site.capacity for site in plan.sites),
+        walk_minutes=minutes,
     )
 
 
@@ -181,7 +186,7 @@ def normalized_metrics(result: PlanEvaluation, scenario: Scenario) -> tuple[floa
     metrics = result.scenarios[scenario]
     return (
         metrics.coverage,
-        1 - metrics.average_minutes / 15 if metrics.average_minutes is not None else 0,
+        1 - metrics.average_minutes / result.walk_minutes if metrics.average_minutes is not None else 0,
         1 / (1 + result.total_cost / COST_REFERENCE),
         min(result.capacity / metrics.population, 1) if metrics.population else 0,
         (metrics.average_protection - 1) / 3 if metrics.average_protection is not None else 0,

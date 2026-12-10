@@ -2,7 +2,7 @@ import pandas as pd
 import streamlit as st
 
 from swd.charts import scenario_chart, variant_chart
-from swd.data import DEFAULT_SPEED, Scenario, SiteType, load_district
+from swd.data import DEFAULT_SPEED, DEFAULT_WALK_MINUTES, Scenario, Site, SiteType, load_district
 from swd.map_view import district_map
 from swd.model import generate_plans, rank_plans, scenario_scores
 from swd.preferences import (
@@ -43,17 +43,24 @@ PLAN_STATUS = {
     "Rozwiązanie dopuszczalne CBC": "Wykonalny · w limicie czasu",
     "Najtańszy wykonalny zestaw · CBC bez rozwiązania": "Najtańszy wykonalny zestaw",
 }
-COVERAGE_HELP = "Odsetek osób, którym plan zapewnia miejsce w zasięgu 15 minut pieszo."
+def coverage_help(minutes):
+    return f"Odsetek osób, którym plan zapewnia miejsce w zasięgu {minutes} minut pieszo."
 
 
-@st.cache_resource
-def district_data():
+@st.cache_resource(max_entries=1)
+def cached_district(module_version):
     return load_district()
 
 
+def district_data():
+    # Po zmianie kodu Streamlit przeładowuje moduły swd. Obiekty starych klas
+    # nie dają się wtedy zapisać do cache, więc dane wczytujemy ponownie.
+    return cached_district(id(Site))
+
+
 @st.cache_data(show_spinner="Dobieranie obiektów i przydzielanie miejsc…", max_entries=16)
-def computed_plans(budget, design, speed, custom_ids):
-    return generate_plans(district_data(), budget, design, speed, custom_ids)
+def computed_plans(budget, design, speed, custom_ids, minutes):
+    return generate_plans(district_data(), budget, design, speed, custom_ids, minutes)
 
 
 def percent(value):
@@ -73,8 +80,13 @@ def scenario_inputs(district):
     sites = {site.id: site for site in district.sites}
     with st.sidebar.form("scenario"):
         budget = st.number_input(
-            "Budżet inwestycyjny [mln zł]", 0.0, 1000.0, DEFAULT_BUDGET, 1.0, format="%.2f",
+            "Budżet inwestycyjny [mln zł]", min_value=0.0, max_value=None, value=DEFAULT_BUDGET, step=1.0, format="%.2f",
             help="Limit wydatków na adaptację i budowę.",
+        )
+        minutes = st.slider(
+            "Limit dojścia pieszo [min]", 5, 60, DEFAULT_WALK_MINUTES, 1, key="walk-minutes",
+            help="Maksymalny czas dojścia do miejsca ochrony. Dłuższy limit udostępnia dalsze obiekty "
+                 "z wolnymi miejscami i podnosi możliwe pokrycie.",
         )
         with st.expander("Zaawansowane ustawienia planu"):
             design = st.selectbox(
@@ -84,7 +96,7 @@ def scenario_inputs(district):
             )
             speed = st.slider(
                 "Prędkość marszu [km/h]", 2.5, 6.0, DEFAULT_SPEED, 0.25,
-                help="Służy do przeliczenia tras na minuty. Niższa wartość skraca obszar dostępny w 15 minut.",
+                help="Służy do przeliczenia tras na minuty. Niższa wartość skraca obszar dostępny w limicie dojścia.",
             )
             custom_ids = st.multiselect(
                 "Obiekty własnego planu",
@@ -99,7 +111,7 @@ def scenario_inputs(district):
     if len({sites[key].slot for key in custom_ids}) != len(custom_ids):
         st.sidebar.error("Wybierz po jednej opcji na lokalizację i przelicz. Wyniki pokazują teraz plany systemu.")
         custom_ids = []
-    return round(budget * 1000), design, speed, tuple(custom_ids)
+    return round(budget * 1000), design, speed, tuple(custom_ids), minutes
 
 
 def comparison_label(value, first, second):
@@ -113,7 +125,7 @@ def preferences_input():
     profile = st.sidebar.selectbox(
         "Priorytet rankingu", (PROFILE_COVERAGE, PROFILE_COST, CUSTOM_PREFERENCES),
         key="ranking-priority",
-        help="Pokrycie to odsetek osób z miejscem w zasięgu 15 minut pieszo. Zmiana priorytetu zmienia ocenę tych samych planów.",
+        help="Pokrycie to odsetek osób z miejscem w zasięgu limitu dojścia pieszo. Zmiana priorytetu zmienia ocenę tych samych planów.",
     )
     if profile in PROFILE_COMPARISONS:
         return ahp_preferences(PROFILE_COMPARISONS[profile])
@@ -144,9 +156,9 @@ def preferences_input():
     return ahp_preferences(values)
 
 
-def show_recommendation(ranked, budget, scenario, preferences):
+def show_recommendation(ranked, budget, scenario, preferences, minutes):
     if not ranked:
-        st.warning("W tym scenariuszu żaden plan w budżecie nie zapewnia miejsca w 15 minut pieszo. "
+        st.warning(f"W tym scenariuszu żaden plan w budżecie nie zapewnia miejsca w {minutes} minut pieszo. "
                    "Minimalne nakłady dla każdej strategii znajdziesz w zakładce „Porównanie”.")
         return
     if not preferences.consistent:
@@ -161,7 +173,7 @@ def show_recommendation(ranked, budget, scenario, preferences):
     with st.container(border=True):
         st.subheader(f"Rekomendacja AHP · {result.plan.name}")
         st.write(f"**{people_count(metrics.covered)} z {people_count(metrics.population)} osób** otrzymuje miejsce "
-                 f"w zasięgu 15 minut pieszo ({percent(metrics.coverage)}). "
+                 f"w zasięgu {minutes} minut pieszo ({percent(metrics.coverage)}). "
                  f"Inwestycja kosztuje **{money(result.capex)}** z **{money(budget)}** dostępnych.")
         if len(ranked) > 1:
             second = ranked[1]
@@ -200,7 +212,7 @@ def choose_plan(evaluations, ranked, scenario, budget, preferences):
     return default
 
 
-def show_map(district, result, scenario, speed, budget):
+def show_map(district, result, scenario, speed, budget, minutes):
     if result and result.capex > budget:
         st.warning(f"Wybrany plan przekracza budżet o {money(result.capex - budget)}.")
 
@@ -209,14 +221,14 @@ def show_map(district, result, scenario, speed, budget):
         without_place = sum(zone.without_place for zone in metrics.zones)
         without_route = sum(zone.without_route for zone in metrics.zones)
         covered, capacity, distance = st.columns(3)
-        covered.metric("Osoby z miejscem", people_count(metrics.covered), border=True, help=COVERAGE_HELP)
+        covered.metric("Osoby z miejscem", people_count(metrics.covered), border=True, help=coverage_help(minutes))
         capacity.metric(
             "Dojdą, lecz zabrakło miejsc", people_count(without_place), border=True,
-            help="Osoby mogą dojść w 15 minut, ale wszystkie miejsca w zasięgu przydzielono już innym.",
+            help=f"Osoby mogą dojść w {minutes} minut, ale wszystkie miejsca w zasięgu przydzielono już innym.",
         )
         distance.metric(
             "Obiekty za daleko", people_count(without_route), border=True,
-            help="Osoby bez dojścia w 15 minut do któregokolwiek obiektu w tym planie.",
+            help=f"Osoby bez dojścia w {minutes} minut do któregokolwiek obiektu w tym planie.",
         )
     else:
         st.info("Mapa pokazuje rozmieszczenie ludności. Po wybraniu planu pokaże też zasięg i przydziały.")
@@ -226,7 +238,7 @@ def show_map(district, result, scenario, speed, budget):
         config={"scrollZoom": True, "displaylogo": False,
                 "modeBarButtonsToRemove": ["select2d", "lasso2d", "autoScale2d", "toImage"]},
     )
-    map_help = "Zielone odcinki pokazują zasięg dojścia w 15 minut. " if result else ""
+    map_help = f"Zielone odcinki pokazują zasięg dojścia w {minutes} minut. " if result else ""
     st.caption(f"Najedź na znacznik, aby zobaczyć szczegóły. {map_help}Podkład © OpenStreetMap contributors (ODbL).")
     if result:
         occupied = dict.fromkeys((site.id for site in result.plan.sites), 0)
@@ -243,7 +255,7 @@ def show_map(district, result, scenario, speed, budget):
             })
 
 
-def show_comparison(evaluations, ranked, scenario, preferences, budget):
+def show_comparison(evaluations, ranked, scenario, preferences, budget, minutes):
     scores = {item.evaluation.plan.name: item for item in ranked}
     order = [item.evaluation for item in ranked] + [item for item in evaluations if item.plan.name not in scores]
     rows = []
@@ -273,7 +285,7 @@ def show_comparison(evaluations, ranked, scenario, preferences, budget):
 
     st.dataframe(rows, hide_index=True, column_config={
         "Wariant": st.column_config.TextColumn(help="Strategia rozmieszczenia lub plan dodany ręcznie."),
-        "Z miejscem": st.column_config.NumberColumn(format="percent", help=COVERAGE_HELP),
+        "Z miejscem": st.column_config.NumberColumn(format="percent", help=coverage_help(minutes)),
         "Nakłady [mln zł]": st.column_config.NumberColumn(format="%.2f", help="Wydatki objęte limitem budżetu inwestycyjnego."),
         "Miejsca": st.column_config.NumberColumn(help="Pojemność wszystkich obiektów w planie."),
         "Status": st.column_config.TextColumn(help="Czy solver znalazł optimum, rozwiązanie wykonalne lub czy limit jest zbyt niski."),
@@ -371,13 +383,13 @@ def main():
     st.title("SafeCity 15")
     st.write("**Warszawa · Praga-Północ** · Gdzie zaadaptować lub zbudować miejsca ochrony?")
     st.caption("Przelicz plany dla wybranego budżetu. Zmień priorytet rankingu lub porę i zobacz, "
-               "kto otrzyma miejsce w zasięgu 15 minut pieszo.")
+               "kto otrzyma miejsce w zasięgu pieszym.")
     st.caption("Sieć piesza i ludność pochodzą z OSM i GUS. Obiekty, koszty i scenariusz dzienny są przykładowe.")
 
     district = district_data()
-    budget, design, speed, custom_ids = scenario_inputs(district)
+    budget, design, speed, custom_ids, minutes = scenario_inputs(district)
     preferences = preferences_input()
-    evaluations = computed_plans(budget, design, speed, custom_ids)
+    evaluations = computed_plans(budget, design, speed, custom_ids, minutes)
 
     conditions, plan_picker = st.columns([1.2, 1])
     with conditions:
@@ -390,15 +402,15 @@ def main():
     with plan_picker:
         selected = choose_plan(evaluations, ranked, scenario, budget, preferences)
     st.caption(f"Obiekty dobrano dla scenariusza „{SCENARIO_LABELS[design]}”. {SCENARIO_CONTEXT[scenario]}")
-    show_recommendation(ranked, budget, scenario, preferences)
+    show_recommendation(ranked, budget, scenario, preferences, minutes)
 
     map_tab, variants_tab, scenarios_tab, data_tab = st.tabs(
         ("Mapa", "Porównanie", "Dzień i noc", "Założenia i dane")
     )
     with map_tab:
-        show_map(district, selected, scenario, speed, budget)
+        show_map(district, selected, scenario, speed, budget, minutes)
     with variants_tab:
-        show_comparison(evaluations, ranked, scenario, preferences, budget)
+        show_comparison(evaluations, ranked, scenario, preferences, budget, minutes)
     with scenarios_tab:
         show_scenarios(evaluations, selected, budget)
     with data_tab:

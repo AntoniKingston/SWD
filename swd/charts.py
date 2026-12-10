@@ -34,7 +34,7 @@ def scenario_chart(result: PlanEvaluation, labels: dict[Scenario, str]) -> go.Fi
          sum(zone.without_route for zone in metrics.zones))
         for metrics in metrics_by_scenario
     )
-    for values, label, color in zip(zip(*breakdown), ("Z miejscem", "Dojdą, lecz zabrakło miejsc", "Bez dojścia w 15 min"),
+    for values, label, color in zip(zip(*breakdown), ("Z miejscem", "Dojdą, lecz zabrakło miejsc", f"Bez dojścia w {result.walk_minutes} min"),
                                     ("#0f766e", "#e1a541", "#c75e54")):
         figure.add_trace(go.Bar(x=list(labels.values()), y=values, name=label, marker_color=color,
                                 hovertemplate="%{x}<br>%{y:,} osób"))
